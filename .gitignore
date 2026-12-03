@@ -4,9 +4,8 @@
 /.phpunit.result.cache
 /bin
 /build/
-/composer.lock
+composer.lock
 /phpunit.xml
 /vendor-bin/tools/bin/
-!/vendor-bin/tools/composer.lock
 /vendor-bin/tools/vendor/
 /vendor/
