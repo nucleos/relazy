@@ -42,6 +42,16 @@ final class Git implements VersionControl
         ]);
     }
 
+    public function getCommitMessagesSince(?string $tag): array
+    {
+        $output = implode("\n", $this->executeGitCommand(['log', '--format=%B%x1e', ...(null === $tag ? [] : [$tag.'..HEAD'])]));
+
+        return array_values(array_filter(
+            array_map(trim(...), explode("\x1e", $output)),
+            static fn (string $message): bool => '' !== $message
+        ));
+    }
+
     public function getModifiedFilesSince(string $tag): array
     {
         $files = [];

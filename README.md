@@ -191,8 +191,13 @@ Configuration
 |--------------------------------------|----------------------------------------------------------------------------------------------|
 | `Version\Generator\SemanticGenerator`| [Semantic versioning](https://semver.org/), starts at `0.0.0`. Arguments: `type`, `allowLabel`, `label` |
 | `Version\Generator\SimpleGenerator`  | Plain incrementing integer, starts at `0`                                                    |
+| `Version\Generator\ConventionalCommitsGenerator` | Semantic versioning with the release type taken from the [Conventional Commits](https://www.conventionalcommits.org/) since the last release. Arguments: `allowLabel`, `label` |
 
 If `type` or `label` are set in the configuration, relazy does not ask for them.
+
+`ConventionalCommitsGenerator` releases a major version for a breaking change (`feat!:` or a `BREAKING CHANGE:` footer),
+a minor version for `feat` and a patch version for `fix` and `perf`. Other commits (`chore`, `docs`, …) do not trigger
+a release: without any releasable commit the release is aborted.
 
 ### Version persisters
 

@@ -37,6 +37,11 @@ class Noop implements VersionControl
         return [];
     }
 
+    public function getCommitMessagesSince(?string $tag): array
+    {
+        return [];
+    }
+
     public function getModifiedFilesSince(string $tag): array
     {
         return [];

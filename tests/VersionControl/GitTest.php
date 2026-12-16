@@ -156,6 +156,18 @@ final class GitTest extends TestCase
     }
 
     #[Test]
+    public function commitMessagesSince(): void
+    {
+        $git = new Git();
+        $git->createTag('1.0.0');
+        $this->git('commit -q --allow-empty -m "feat: option" -m "BREAKING CHANGE: removed old"');
+        $this->git('commit -q --allow-empty -m "fix: crash"');
+
+        self::assertSame(['fix: crash', "feat: option\n\nBREAKING CHANGE: removed old"], $git->getCommitMessagesSince('1.0.0'));
+        self::assertSame(['fix: crash', "feat: option\n\nBREAKING CHANGE: removed old", 'initial'], $git->getCommitMessagesSince(null));
+    }
+
+    #[Test]
     public function noMergeCommitsOption(): void
     {
         $git = new Git();

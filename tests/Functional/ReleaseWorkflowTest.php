@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Functional;
 
+use Nucleos\Relazy\Version\Generator\ConventionalCommitsGenerator;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
 use Nucleos\Relazy\Version\Generator\SimpleGenerator;
 use Nucleos\Relazy\Version\Persister\ChangelogPersister;
@@ -45,6 +46,19 @@ final class ReleaseWorkflowTest extends FunctionalTestCase
         self::assertSame(0, $this->release()->getStatusCode());
 
         self::assertContains('11', $repository->tags());
+    }
+
+    #[Test]
+    public function conventionalCommitsDetermineReleaseType(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
+            ->commit('fix: initial')->tag('1.0.0')->commit('fix: crash')->commit('feat: new option')->commit('chore: deps'));
+        $this->writeConfig($repository, generator: self::create(ConventionalCommitsGenerator::class));
+
+        $tester = $this->release();
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertContains('1.1.0', $repository->tags());
     }
 
     #[Test]
