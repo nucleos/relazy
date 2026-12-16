@@ -137,6 +137,14 @@ final class InteractionRequestTest extends TestCase
         self::assertNull($request->getValue());
     }
 
+    public function testOptionalTextWithoutValueAndDefaultIsNull(): void
+    {
+        $request = new InteractionRequest('name', InteractionType::TEXT, ['optional' => true]);
+
+        self::assertFalse($request->hasValue());
+        self::assertNull($request->getValue());
+    }
+
     public function testOptionalTextStillRejectsEmptyString(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT, ['optional' => true]);
