@@ -20,7 +20,7 @@
         "issues": "https://github.com/nucleos/relazy/issues"
     },
     "require": {
-        "php": "^8.4",
+        "php": "^8.5",
         "ext-json": "*",
         "symfony/console": "^8.2",
         "symfony/dependency-injection": "^8.2",
