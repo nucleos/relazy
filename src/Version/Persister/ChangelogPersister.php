@@ -71,7 +71,7 @@ final class ChangelogPersister implements Persister, InteractionRequestAware
     {
         return new ChangelogManager(
             $context->getProjectRoot().'/'.$this->location,
-            $context->formatter
+            $context->getFormatter()
         );
     }
 }

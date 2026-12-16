@@ -104,7 +104,7 @@ final class ReleaseCommand extends BaseCommand
         } else {
             $console->writeLine(\sprintf('A new version named [<yellow>%s</yellow>] is going to be released', $newVersion));
 
-            $tag = $context->versionPersister->save($newVersion, $context);
+            $tag = $context->getVersionPersister()->save($newVersion, $context);
 
             $console->writeLine(\sprintf('Creation of a new VCS tag [<yellow>%s</yellow>]', $tag));
             $console->writeLine('Release: <green>Success</green>');
@@ -120,7 +120,7 @@ final class ReleaseCommand extends BaseCommand
     protected function getCurrentVersion(Context $context): string
     {
         try {
-            $currentVersion = $context->versionPersister->getCurrentVersion($context);
+            $currentVersion = $context->getVersionPersister()->getCurrentVersion($context);
         } catch (NoReleaseFoundException $e) {
             $currentVersion = $context->getInitialVersion();
         }

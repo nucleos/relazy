@@ -75,7 +75,7 @@ final class PublishAction extends BaseAction implements InteractionRequestAware
 
         $context->getVersionControl()->publishChanges($this->getRemote($context));
         $context->getVersionControl()->publishTag(
-            $context->versionPersister->getTagFromVersion(
+            $context->getVersionPersister()->getTagFromVersion(
                 $nextVersion,
                 $context
             ),

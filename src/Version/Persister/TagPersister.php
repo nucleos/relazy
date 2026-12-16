@@ -105,7 +105,7 @@ final class TagPersister implements Persister
             throw new NoReleaseFoundException('No versions found in tag list');
         }
 
-        usort($versions, [$context->versionGenerator, 'compareVersions']);
+        usort($versions, [$context->getVersionGenerator(), 'compareVersions']);
 
         return $versions;
     }

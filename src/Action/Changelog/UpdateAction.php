@@ -49,7 +49,7 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
         if (true === $this->dumpCommits) {
             try {
                 $extraLines = $context->getVersionControl()->getAllModificationsSince(
-                    $context->versionPersister->getCurrentVersionTag($context),
+                    $context->getVersionPersister()->getCurrentVersionTag($context),
                     false,
                     $this->excludeMergeCommits
                 );
@@ -72,7 +72,7 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
             throw CommandOrderException::forField('next version');
         }
 
-        $manager = new ChangelogManager($this->file, $context->formatter);
+        $manager = new ChangelogManager($this->file, $context->getFormatter());
         $manager->update(
             $nextVersion,
             $context->getInformationCollection()->getValue(self::COMMENT),
