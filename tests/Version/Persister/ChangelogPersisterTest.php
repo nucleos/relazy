@@ -19,7 +19,6 @@ use Nucleos\Relazy\Version\Persister\ChangelogPersister;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use PHPUnit\Framework\Attributes\Test;
 
 #[CoversClass(ChangelogPersister::class)]
 final class ChangelogPersisterTest extends TestCase
