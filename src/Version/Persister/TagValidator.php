@@ -16,8 +16,7 @@ final class TagValidator
     public function __construct(
         public string $regex,
         public string $tagPrefix = ''
-    ) {
-    }
+    ) {}
 
     public function isValid(string $tag): bool
     {
