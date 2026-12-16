@@ -141,6 +141,10 @@ final class InteractionRequest
     public function getValue(): mixed
     {
         if (!$this->hasValue() && null === $this->options['default']) {
+            if (true === $this->options['optional']) {
+                return null;
+            }
+
             throw new RelazyException(\sprintf('No value [%s] available', $this->name));
         }
 

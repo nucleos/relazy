@@ -12,31 +12,13 @@ declare(strict_types=1);
 namespace Nucleos\Relazy\Tests\Functional;
 
 use Generator;
-use Nucleos\Relazy\Application;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
-use Symfony\Component\Console\Tester\ApplicationTester;
 
 /**
  * Runs the real commands against real git repositories with different commit histories.
  */
-final class ReleaseTest extends TestCase
+final class ReleaseTest extends FunctionalTestCase
 {
-    private string $originalDir;
-
-    private ?GitRepository $repository = null;
-
-    protected function setUp(): void
-    {
-        $this->originalDir = (string) getcwd();
-    }
-
-    protected function tearDown(): void
-    {
-        chdir($this->originalDir);
-        $this->repository?->remove();
-    }
-
     /**
      * @param callable(GitRepository): void $history
      */
@@ -53,8 +35,7 @@ final class ReleaseTest extends TestCase
         $repository = $this->createRepository($branch, $history);
         $this->writeConfig($repository, $type, $tagPrefix, $label, $versionedBranch);
 
-        $options = str_contains($this->runCommand('current')->getDisplay(), 'no existing tag') ? ['confirm-first' => true] : [];
-        $tester  = $this->runCommand('release', $options);
+        $tester = $this->release();
 
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         self::assertContains($expectedTag, $repository->tags());
@@ -344,71 +325,5 @@ final class ReleaseTest extends TestCase
         $tester = $this->runCommand('changes');
 
         self::assertSame(1, $tester->getStatusCode());
-    }
-
-    /**
-     * @param callable(GitRepository): mixed $history
-     */
-    private function createRepository(string $branch, callable $history): GitRepository
-    {
-        $this->repository = GitRepository::create();
-        $history($this->repository);
-
-        if ('main' !== $branch) {
-            $this->repository->checkout($branch, true);
-        }
-
-        return $this->repository;
-    }
-
-    private function writeConfig(
-        GitRepository $repository,
-        string $type,
-        ?string $tagPrefix = null,
-        ?string $label = null,
-        bool $versionedBranch = true,
-    ): void {
-        $export = static fn (mixed $value): string => var_export($value, true);
-
-        $config = <<<PHP
-            <?php
-
-            use Nucleos\\Relazy\\Changelog\\Formatter\\SimpleFormatter;
-            use Nucleos\\Relazy\\Config\\RelazyConfig;
-            use Nucleos\\Relazy\\Version\\Generator\\SemanticGenerator;
-            use Nucleos\\Relazy\\Version\\Persister\\TagPersister;
-            use Nucleos\\Relazy\\VersionControl\\Git;
-
-            return (new RelazyConfig(new Git()))
-                ->versionGenerator(new SemanticGenerator({$export($label)}, {$export(null !== $label)}, {$export($type)}))
-                ->versionPersister(new TagPersister(null, {$export($tagPrefix)}, {$export($versionedBranch)}))
-                ->formatter(new SimpleFormatter())
-            ;
-            PHP;
-
-        file_put_contents($repository->path.'/.relazy.php', $config);
-    }
-
-    /**
-     * @param array<string, mixed> $options
-     */
-    private function runCommand(string $command, array $options = []): ApplicationTester
-    {
-        \assert(null !== $this->repository);
-
-        chdir($this->repository->path);
-
-        $application = new Application();
-        $application->setAutoExit(false);
-
-        $input = ['command' => $command];
-        foreach ($options as $name => $value) {
-            $input['--'.$name] = $value;
-        }
-
-        $tester = new ApplicationTester($application);
-        $tester->run($input, ['interactive' => false, 'decorated' => false]);
-
-        return $tester;
     }
 }
