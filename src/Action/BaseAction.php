@@ -36,11 +36,7 @@ abstract class BaseAction implements Action
     {
         $console->writeLine(\sprintf("<comment>%s</comment>\n\n", $command));
 
-        $process = Process::fromShellCommandline($command);
-
-        if (null !== $timeout) {
-            $process->setTimeout($timeout);
-        }
+        $process = Process::fromShellCommandline($command, timeout: $timeout);
 
         $process->run(static function (string $type, string $buffer) use ($console): void {
             $console->write($buffer);

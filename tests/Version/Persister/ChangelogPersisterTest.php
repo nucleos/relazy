@@ -19,6 +19,7 @@ use Nucleos\Relazy\Version\Persister\ChangelogPersister;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 #[CoversClass(ChangelogPersister::class)]
 final class ChangelogPersisterTest extends TestCase
@@ -74,5 +75,18 @@ final class ChangelogPersisterTest extends TestCase
         $persister->save('1', ContextFactory::create(null, $this->tempDir, $collector));
 
         self::assertFileExists($this->tempDir.'/CHANGELOG');
+    }
+
+    #[Test]
+    public function saveMarksChangelogAsModified(): void
+    {
+        $persister = new ChangelogPersister('LOG');
+        $collector = new InteractionCollector();
+        $collector->registerRequests($persister->getInteractionRequest());
+        $context = ContextFactory::create(null, $this->tempDir, $collector);
+
+        $persister->save('1', $context);
+
+        self::assertSame([$this->tempDir.'/LOG'], $context->getModifiedFiles());
     }
 }

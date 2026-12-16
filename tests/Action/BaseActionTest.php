@@ -17,10 +17,15 @@ use Nucleos\Relazy\Action\Phar\BuildPackageAction;
 use Nucleos\Relazy\Action\QA\PhpCsFixerAction;
 use Nucleos\Relazy\Action\Shell\CommandAction;
 use Nucleos\Relazy\Action\VersionControl\CurrentVersionAction;
+use Nucleos\Relazy\Context;
+use Nucleos\Relazy\Output\Console;
+use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
+use PHPUnit\Framework\Attributes\Test;
 
 #[CoversClass(BaseAction::class)]
 final class BaseActionTest extends TestCase
@@ -46,5 +51,31 @@ final class BaseActionTest extends TestCase
         yield 'abbreviations'  => [new PhpCsFixerAction(), 'Php Cs Fixer'];
 
         yield 'package'        => [new BuildPackageAction('d', 'n'), 'Build Package'];
+    }
+
+    #[Test]
+    public function commandHasNoTimeoutByDefault(): void
+    {
+        self::assertNull($this->runCommand(null)->getTimeout());
+    }
+
+    #[Test]
+    public function commandTimeout(): void
+    {
+        self::assertSame(5.0, $this->runCommand(5.0)->getTimeout());
+    }
+
+    private function runCommand(?float $timeout): Process
+    {
+        $action = new class extends BaseAction {
+            public function execute(Context $context, Console $console): void {}
+
+            public function run(Console $console, ?float $timeout): Process
+            {
+                return $this->executeCommand($console, 'true', $timeout);
+            }
+        };
+
+        return $action->run((new TestConsole())->console, $timeout);
     }
 }

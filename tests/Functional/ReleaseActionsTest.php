@@ -18,6 +18,8 @@ use Nucleos\Relazy\Action\VersionControl\CommitAction;
 use Nucleos\Relazy\Action\VersionControl\CurrentVersionAction;
 use Nucleos\Relazy\Action\VersionControl\LastChangesAction;
 use Nucleos\Relazy\Action\VersionControl\PublishAction;
+use Nucleos\Relazy\Version\Generator\SimpleGenerator;
+use Nucleos\Relazy\Version\Persister\ChangelogPersister;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -37,6 +39,25 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('No modification found', $tester->getDisplay());
         self::assertSame($head, $repository->revision('1.0.1'));
+    }
+
+    #[Test]
+    public function commitIncludesChangelogOfChangelogPersister(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit());
+        $this->writeConfig(
+            $repository,
+            generator: self::create(SimpleGenerator::class),
+            persister: self::create(ChangelogPersister::class),
+            postReleaseActions: [self::create(CommitAction::class)],
+        );
+
+        $tester = $this->release();
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame('Release version 1', $repository->subject());
+        self::assertSame(['CHANGELOG'], $repository->filesOf());
+        self::assertTrue($repository->isClean());
     }
 
     #[Test]

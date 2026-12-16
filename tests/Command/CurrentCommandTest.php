@@ -20,6 +20,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use PHPUnit\Framework\Attributes\Test;
 
 #[CoversClass(CurrentCommand::class)]
 final class CurrentCommandTest extends TestCase
@@ -156,6 +157,17 @@ final class CurrentCommandTest extends TestCase
     public function throwingConfigFile(): void
     {
         $this->createProject("throw new \\Exception('boom');");
+
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Impossible to load config file');
+
+        (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
+    }
+
+    #[Test]
+    public function configFileWithSyntaxError(): void
+    {
+        $this->createProject('syntax error');
 
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Impossible to load config file');
