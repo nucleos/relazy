@@ -41,6 +41,11 @@ use Nucleos\Relazy\Version\ReleaseType;
  */
 final class MarkdownFormatter extends SemanticFormatter
 {
+    public function getLastVersionRegex(): string
+    {
+        return '#\s+\d+-\d+-\d+\s\d+:\d+\s+\*\*([^\s*]+)\*\*#';
+    }
+
     protected function getNewLines(ReleaseType $type, string $version, ?string $comment): array
     {
         [$major, $minor, $patch] = explode('.', $version);
