@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -39,7 +41,7 @@ final class ChangelogPreviewActionTest extends TestCase
             ->willReturn(['## [Unreleased]', '', '- [abc123] Fix bug'])
         ;
 
-        $persister = $this->createStub(Persister::class);
+        $persister = self::createStub(Persister::class);
         $persister->method('getCurrentVersionTag')->willReturn('v1.0.0');
 
         $written = [];
@@ -63,15 +65,15 @@ final class ChangelogPreviewActionTest extends TestCase
             ->willReturn([])
         ;
 
-        $formatter = $this->createStub(Formatter::class);
+        $formatter = self::createStub(Formatter::class);
         $formatter->method('updateExistingLines')->willReturn([]);
 
-        $persister = $this->createStub(Persister::class);
+        $persister = self::createStub(Persister::class);
         $persister->method('getCurrentVersionTag')->willReturn('v1.0.0');
 
         (new ChangelogPreviewAction(false))->execute(
             $this->createContext($vcs, $persister, $formatter),
-            $this->createStub(Console::class)
+            self::createStub(Console::class)
         );
     }
 
@@ -81,7 +83,7 @@ final class ChangelogPreviewActionTest extends TestCase
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::never())->method('updateExistingLines');
 
-        $persister = $this->createStub(Persister::class);
+        $persister = self::createStub(Persister::class);
         $persister->method('getCurrentVersionTag')->willThrowException(new NoReleaseFoundException('none'));
 
         $console = $this->createMock(Console::class);
@@ -96,7 +98,7 @@ final class ChangelogPreviewActionTest extends TestCase
 
     private function createContext(VersionControl $vcs, Persister $persister, Formatter $formatter): Context
     {
-        $context = new Context($this->createStub(InteractionCollection::class), $vcs, __DIR__);
+        $context = new Context(self::createStub(InteractionCollection::class), $vcs, __DIR__);
 
         $context->versionPersister = $persister;
         $context->formatter        = $formatter;
