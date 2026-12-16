@@ -50,4 +50,9 @@ class Noop implements VersionControl
     public function saveWorkingCopy(string $commitMsg = '', array $filter = []): void {}
 
     public function publishChanges(?string $remote = null): void {}
+
+    public function getCommitsBehindRemote(?string $remote = null): int
+    {
+        return 0;
+    }
 }
