@@ -11,6 +11,7 @@ relazy
 
 [![Continuous Integration](https://github.com/nucleos/relazy/actions/workflows/continuous-integration.yml/badge.svg?event=push)](https://github.com/nucleos/relazy/actions?query=workflow%3A"Continuous+Integration"+event%3Apush)
 [![Code Coverage](https://codecov.io/gh/nucleos/relazy/graph/badge.svg)](https://codecov.io/gh/nucleos/relazy)
+[![Mutation Testing](https://img.shields.io/badge/mutation%20testing-Infection-blue)](https://infection.github.io/)
 
 Relazy is a handy tool to help releasing new versions of your software. You can define the type
 of version generator you want to use (e.g. semantic versioning), where you want to store
@@ -32,8 +33,7 @@ as a dev-dependency. Just go to your project's root directory and execute:
 composer require --dev nucleos/relazy
 ```
 
-Then you must need to create a `.relazy.php` config file to run the `relazy` executable script in your project's
-root folder.
+Then create a `.relazy.php` config file in your project's root folder. `./relazy init` writes a default one.
 
 ```
 ./relazy
@@ -102,7 +102,7 @@ Here is an example output:
 
 The `release` command provides the main behavior of the tool, additional some extra commands are available:
 
-* `current` will show your project current version number (alias version)
+* `current` will show your project current version number (alias version) and, if it can be determined without interaction (e.g. a fixed release type in the generator), a suggestion for the next one
 * `changes` display the changes that will be incorporated in the next release
 
 Configuration
@@ -132,6 +132,20 @@ return (new RelazyConfig(new Git()))
     ->formatter(new SemanticFormatter())
     // ...
 ;
+```
+
+To preview the changelog entry before releasing, add `ChangelogPreviewAction` to `startupActions`
+(e.g. between `LastChangesAction` and `CurrentVersionAction`). Remove it to disable the preview.
+It accepts the same `excludeMergeCommits` option as `UpdateAction`:
+
+```php
+use Nucleos\Relazy\Action\Changelog\ChangelogPreviewAction;
+
+$config->startupActions([
+    new LastChangesAction(),
+    new ChangelogPreviewAction(),
+    new CurrentVersionAction(),
+]);
 ```
 
 Extend it

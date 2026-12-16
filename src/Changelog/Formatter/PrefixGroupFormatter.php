@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -82,7 +84,7 @@ final class PrefixGroupFormatter implements Formatter
     ): array {
         $pos = $this->findPositionToInsert($lines);
 
-        $ignore  = array_map(static function ($group): string {return strtoupper($group); }, $this->ignorePrefixes);
+        $ignore  = array_map(strtoupper(...), $this->ignorePrefixes);
 
         if ([] !== $extraLines) {
             $lineGroups = $this->parseLines($extraLines, $this->groups);
@@ -100,7 +102,7 @@ final class PrefixGroupFormatter implements Formatter
 
     public function getLastVersionRegex(): string
     {
-        return '/\[(\d+\.\d+\.\d+.*)\]/';
+        return '/\[(\d+\.\d+\.\d+[^\]]*)\]/';
     }
 
     private function getFormattedDate(): string
@@ -156,7 +158,7 @@ final class PrefixGroupFormatter implements Formatter
                 continue;
             }
 
-            preg_match('/^([0-9A-f]+) (?:\[(.*)\] )?(.*)/', $line, $matches, PREG_UNMATCHED_AS_NULL);
+            preg_match('/^([0-9A-Fa-f]+) (?:\[(.*)\] )?(.*)/', $line, $matches, PREG_UNMATCHED_AS_NULL);
 
             $type = strtoupper($matches[2] ?? $this->defaultGroup);
             $line = \sprintf('- [%s] %s', $matches[1] ?? '', $matches[3] ?? '');

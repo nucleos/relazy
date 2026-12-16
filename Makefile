@@ -5,7 +5,7 @@ default: lint
 fix: cs-fix
 
 .PHONY: lint
-lint: lint-composer
+lint: lint-composer deptrac
 
 .PHONY: lint-composer
 lint-composer:
@@ -14,11 +14,15 @@ lint-composer:
 
 .PHONY: test
 test: vendor-bin/tools/vendor
-	vendor/bin/phpunit --colors=always
+	php -d phar.readonly=0 vendor/bin/phpunit --colors=always
 
 .PHONY: coverage
 coverage: vendor-bin/tools/vendor
-	vendor/bin/phpunit --colors=always --coverage-clover=build/logs/clover.xml
+	php -d phar.readonly=0 vendor/bin/phpunit --colors=always --coverage-clover=build/logs/clover.xml
+
+.PHONY: infection
+infection: vendor-bin/tools/vendor
+	XDEBUG_MODE=coverage vendor/bin/infection --threads=4 --show-mutations=0
 
 .PHONY: cs
 cs: vendor-bin/tools/vendor
@@ -31,6 +35,10 @@ cs-fix: vendor-bin/tools/vendor
 .PHONY: phpstan
 phpstan: vendor-bin/tools/vendor
 	vendor/bin/phpstan analyse
+
+.PHONY: deptrac
+deptrac: vendor-bin/tools/vendor
+	vendor/bin/deptrac analyse --config-file=deptrac.yaml --no-progress
 
 .PHONY: phpmd
 phpmd: vendor-bin/tools/vendor

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -12,7 +14,7 @@ namespace Nucleos\Relazy\Version\Generator;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\RelazyException;
 
-final class SimpleGenerator
+final class SimpleGenerator implements Generator
 {
     public function generateNextVersion(Context $context): string
     {
@@ -27,6 +29,11 @@ final class SimpleGenerator
         $numericVersion = (int) $currentVersion;
 
         return (string) ++$numericVersion;
+    }
+
+    public function suggestNextVersion(Context $context): string
+    {
+        return $this->generateNextVersion($context);
     }
 
     public function getInitialVersion(): string

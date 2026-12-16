@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -47,34 +49,45 @@ final class ChangesCommand extends BaseCommand
             return Command::FAILURE;
         }
 
-        $noMerges = true === $input->getOption(self::EXCLUDE_MERGE_COMMITS);
-
         if (true === $input->getOption(self::FILES)) {
-            $console->writeLine(\sprintf('Here is the list of files changed since <green>%s</green>:', $lastVersion));
-            $console->writeLine();
-            $console->indent();
-
-            $modifications = array_keys($context->getVersionControl()->getModifiedFilesSince($lastVersion));
-
-            foreach ($modifications as $modification) {
-                $console->writeLine($modification);
-            }
-
-            $console->unindent();
-
-            return Command::SUCCESS;
+            $this->printModifiedFiles($console, $context, $lastVersion);
+        } else {
+            $this->printModifications($console, $context, $lastVersion, true === $input->getOption(self::EXCLUDE_MERGE_COMMITS));
         }
 
+        return Command::SUCCESS;
+    }
+
+    private function printModifiedFiles(Console $console, Context $context, string $lastVersion): void
+    {
+        $console->writeLine(\sprintf('Here is the list of files changed since <green>%s</green>:', $lastVersion));
+        $console->writeLine();
+
+        $files = array_keys($context->getVersionControl()->getModifiedFilesSince($lastVersion));
+
+        $this->printIndented($console, $files);
+    }
+
+    private function printModifications(Console $console, Context $context, string $lastVersion, bool $excludeMerges): void
+    {
         $console->writeLine(\sprintf('Here is the list of changes since <green>%s</green>:', $lastVersion));
+
+        $modifications = $context->getVersionControl()->getAllModificationsSince($lastVersion, false, $excludeMerges);
+
+        $this->printIndented($console, $modifications);
+    }
+
+    /**
+     * @param iterable<string> $lines
+     */
+    private function printIndented(Console $console, iterable $lines): void
+    {
         $console->indent();
 
-        $modifications = $context->getVersionControl()->getAllModificationsSince($lastVersion, false, $noMerges);
-        foreach ($modifications as $modification) {
-            $console->writeLine($modification);
+        foreach ($lines as $line) {
+            $console->writeLine($line);
         }
 
         $console->unindent();
-
-        return Command::SUCCESS;
     }
 }

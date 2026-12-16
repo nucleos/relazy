@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -24,27 +26,25 @@ final class StabilityCheckAction extends AbstractAction
 
     public function execute(Context $context, Console $console): void
     {
-        $contents = $this->getContent();
+        $minimumStability = $this->getContent()['minimum-stability'] ?? null;
 
-        if (!isset($contents['minimum-stability']) && 'stable' !== $this->stability) {
+        if (null === $minimumStability) {
+            if ('stable' !== $this->stability) {
+                throw new CommandException(\sprintf(
+                    'The "minimum-stability" is not set, but relazy config requires: %s ',
+                    $this->stability
+                ));
+            }
+
+            return;
+        }
+
+        if ($minimumStability !== $this->stability) {
             throw new CommandException(\sprintf(
-                'The "minimum-stability" is not set, but relazy config requires: %s ',
+                'The "minimum-stability" is set to: %s, but relazy config requires: %s ',
+                \is_string($minimumStability) ? $minimumStability : get_debug_type($minimumStability),
                 $this->stability
             ));
         }
-
-        if (!isset($contents['minimum-stability'])) {
-            return;
-        }
-
-        if ($contents['minimum-stability'] === $this->stability) {
-            return;
-        }
-
-        throw new CommandException(\sprintf(
-            'The "minimum-stability" is set to: %s, but relazy config requires: %s ',
-            \is_string($contents['minimum-stability']) ? $contents['minimum-stability'] : get_debug_type($contents['minimum-stability']),
-            $this->stability
-        ));
     }
 }
