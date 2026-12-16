@@ -35,7 +35,9 @@ final class CommitAction extends BaseAction
 
     public function execute(Context $context, Console $console): void
     {
-        if ([] === $context->getVersionControl()->getLocalModifications()) {
+        $files = array_values(array_unique([...$context->getModifiedFiles(), ...$this->filter]));
+
+        if ([] === $files) {
             $console->writeWarning('No modification found, aborting commit');
 
             return;
@@ -51,7 +53,7 @@ final class CommitAction extends BaseAction
 
         $context->getVersionControl()->saveWorkingCopy(
             str_replace('%version%', $nextVersion, $this->commitMessage),
-            $this->filter
+            $files
         );
     }
 }

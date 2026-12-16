@@ -51,6 +51,8 @@ final class FilesUpdateAction extends BaseAction
             }
 
             $this->updateFile($path, $pattern, $currentVersion, $nextVersion);
+
+            $context->addModifiedFile($path);
         }
     }
 
