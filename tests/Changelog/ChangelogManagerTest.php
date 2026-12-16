@@ -31,7 +31,8 @@ final class ChangelogManagerTest extends TestCase
 
     protected function tearDown(): void
     {
-        array_map(unlink(...), glob($this->dir.'/*') ?: []);
+        $files = glob($this->dir.'/*');
+        array_map(unlink(...), false === $files ? [] : $files);
         rmdir($this->dir);
     }
 

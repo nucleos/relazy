@@ -130,8 +130,8 @@ final class GitTest extends TestCase
         $this->git('commit -q -m mainline');
         $this->git('merge -q --no-ff -m merged feature');
 
-        $all     = array_filter($git->getAllModificationsSince('1.0.0', false));
-        $noMerge = array_filter($git->getAllModificationsSince('1.0.0', false, true));
+        $all     = array_filter($git->getAllModificationsSince('1.0.0', false), static fn (string $l): bool => '' !== $l);
+        $noMerge = array_filter($git->getAllModificationsSince('1.0.0', false, true), static fn (string $l): bool => '' !== $l);
 
         self::assertCount(3, $all);
         self::assertCount(2, $noMerge);

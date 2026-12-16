@@ -28,7 +28,7 @@ trait ProjectFixture
         $this->git('config commit.gpgsign false');
         $this->git('config tag.gpgsign false');
 
-        file_put_contents('.relazy.php', "<?php\n\n".($configBody ?: self::defaultConfig()));
+        file_put_contents('.relazy.php', "<?php\n\n".('' === $configBody ? self::defaultConfig() : $configBody));
         file_put_contents('a.txt', "a\n");
         $this->git('add .');
         $this->git('commit -q -m "initial commit"');

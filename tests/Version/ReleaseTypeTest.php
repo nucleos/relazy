@@ -21,9 +21,9 @@ final class ReleaseTypeTest extends TestCase
 {
     public function testValues(): void
     {
-        self::assertSame(ReleaseType::MAJOR, ReleaseType::from('major'));
-        self::assertSame(ReleaseType::MINOR, ReleaseType::from('minor'));
-        self::assertSame(ReleaseType::PATCH, ReleaseType::from('patch'));
+        self::assertSame('major', ReleaseType::from('major')->value);
+        self::assertSame('minor', ReleaseType::from('minor')->value);
+        self::assertSame('patch', ReleaseType::from('patch')->value);
     }
 
     public function testUnknownValue(): void

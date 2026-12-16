@@ -15,10 +15,8 @@ use InvalidArgumentException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionType;
-use Nucleos\Relazy\Interaction\InteractiveQuestion;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Console\Input\InputOption;
 
 #[CoversClass(InteractionRequest::class)]
 final class InteractionRequestTest extends TestCase
@@ -201,7 +199,6 @@ final class InteractionRequestTest extends TestCase
         $option = (new InteractionRequest('name', InteractionType::TEXT, ['interactive' => false, 'default' => 'd']))->convertToCommandOption();
 
         self::assertSame('d', $option->getDefault());
-        self::assertInstanceOf(InputOption::class, $option);
     }
 
     public function testInteractiveOptionHasNoDefault(): void
@@ -213,6 +210,6 @@ final class InteractionRequestTest extends TestCase
 
     public function testCreateQuestion(): void
     {
-        self::assertInstanceOf(InteractiveQuestion::class, (new InteractionRequest('name', InteractionType::TEXT))->createQuestion());
+        self::assertSame('Please provide : ', (new InteractionRequest('name', InteractionType::TEXT))->createQuestion()->getFormattedText());
     }
 }

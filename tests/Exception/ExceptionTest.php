@@ -31,8 +31,6 @@ final class ExceptionTest extends TestCase
         $exception = CommandOrderException::forField('next version');
 
         self::assertSame('The next version is not set. Maybe you have an action ordering issue.', $exception->getMessage());
-        self::assertInstanceOf(CommandException::class, $exception);
-        self::assertInstanceOf(RelazyException::class, $exception);
     }
 
     public function testConfigExceptionPrefixesMessage(): void
@@ -40,11 +38,10 @@ final class ExceptionTest extends TestCase
         $exception = new ConfigException('broken');
 
         self::assertSame('Config error: broken', $exception->getMessage());
-        self::assertInstanceOf(RelazyException::class, $exception);
     }
 
     public function testNoReleaseFoundException(): void
     {
-        self::assertInstanceOf(RelazyException::class, new NoReleaseFoundException());
+        self::assertSame('none', (new NoReleaseFoundException('none'))->getMessage());
     }
 }
