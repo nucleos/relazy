@@ -13,15 +13,29 @@ namespace Nucleos\Relazy\Tests\Version;
 
 use Nucleos\Relazy\Version\ReleaseType;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ValueError;
 
 #[CoversClass(ReleaseType::class)]
 final class ReleaseTypeTest extends TestCase
 {
-    public function testValues(): void
+    #[DataProvider('provideFromValueCases')]
+    public function testFromValue(string $value, ReleaseType $expected): void
     {
-        self::assertSame(['major', 'minor', 'patch'], array_map(static fn (ReleaseType $type): string => $type->value, ReleaseType::cases()));
+        self::assertSame($expected, ReleaseType::from($value));
+    }
+
+    /**
+     * @return iterable<string, array{string, ReleaseType}>
+     */
+    public static function provideFromValueCases(): iterable
+    {
+        yield 'major' => ['major', ReleaseType::MAJOR];
+
+        yield 'minor' => ['minor', ReleaseType::MINOR];
+
+        yield 'patch' => ['patch', ReleaseType::PATCH];
     }
 
     public function testUnknownValue(): void
