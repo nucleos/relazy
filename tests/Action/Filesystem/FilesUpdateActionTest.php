@@ -20,6 +20,8 @@ use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Tests\Support\TempDirectory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(FilesUpdateAction::class)]
@@ -76,29 +78,34 @@ final class FilesUpdateActionTest extends TestCase
         self::assertSame(['version.txt'], $context->getModifiedFiles());
     }
 
-    public function testReplacesWithoutPattern(): void
+    #[DataProvider('provideReplacesWithoutPatternCases')]
+    public function testReplacesWithoutPattern(string $content, string $expected): void
     {
-        file_put_contents('version.txt', 'v1.0.0 and 1.0.0');
+        file_put_contents('version.txt', $content);
 
-        ob_start();
         (new FilesUpdateAction(['version.txt' => null]))->execute($this->context('1.0.0', '2.0.0'), (new TestConsole())->console);
-        ob_end_clean();
 
-        self::assertSame('v2.0.0 and 2.0.0', file_get_contents('version.txt'));
+        self::assertSame($expected, file_get_contents('version.txt'));
     }
 
-    public function testReplacesOnlyWholeVersionWithoutPattern(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideReplacesWithoutPatternCases(): iterable
     {
-        file_put_contents('version.txt', "1.0.0\n11.0.0\n1.0.0.1\n21.0.0-rc\nv1.0.0.\n");
+        yield 'every occurrence'      => ['v1.0.0 and 1.0.0', 'v2.0.0 and 2.0.0'];
 
-        (new FilesUpdateAction(['version.txt' => null]))->execute($this->context('1.0.0', '1.0.1'), (new TestConsole())->console);
+        yield 'end of sentence'       => ['Version 1.0.0.', 'Version 2.0.0.'];
 
-        self::assertSame("1.0.1\n11.0.0\n1.0.0.1\n21.0.0-rc\nv1.0.1.\n", file_get_contents('version.txt'));
+        yield 'within longer version' => ["1.0.0\n11.0.0\n1.0.0.1\n21.0.0-rc\n", "2.0.0\n11.0.0\n1.0.0.1\n21.0.0-rc\n"];
     }
 
-    public function testVersionOnlyWithinLongerVersion(): void
+    #[TestWith(['11.0.0'])]
+    #[TestWith(['1.0.0.1'])]
+    #[TestWith(['nothing here'])]
+    public function testFileWithoutCurrentVersion(string $content): void
     {
-        file_put_contents('version.txt', '11.0.0');
+        file_put_contents('version.txt', $content);
 
         $this->expectException(CommandException::class);
         $this->expectExceptionMessage('does not contain the current version 1.0.0');
@@ -144,22 +151,6 @@ final class FilesUpdateActionTest extends TestCase
         $this->expectExceptionMessage('File missing.txt does not exist');
 
         (new FilesUpdateAction(['missing.txt' => null]))->execute($this->context('1.0.0', '1.0.1'), (new TestConsole())->console);
-    }
-
-    public function testFileWithoutCurrentVersion(): void
-    {
-        file_put_contents('version.txt', 'nothing here');
-
-        $this->expectException(CommandException::class);
-        $this->expectExceptionMessage('does not contain the current version 1.0.0');
-
-        ob_start();
-
-        try {
-            (new FilesUpdateAction(['version.txt' => null]))->execute($this->context('1.0.0', '1.0.1'), (new TestConsole())->console);
-        } finally {
-            ob_end_clean();
-        }
     }
 
     public function testPatternNotMatching(): void
