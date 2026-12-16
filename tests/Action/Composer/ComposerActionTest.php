@@ -260,6 +260,48 @@ final class ComposerActionTest extends TestCase
         self::assertSame([$this->tempDir.'/composer.json'], $context->getModifiedFiles());
     }
 
+    #[DataProvider('provideUpdateVersionChangesRootKeyOnlyCases')]
+    #[Test]
+    public function updateVersionChangesRootKeyOnly(string $before, string $after): void
+    {
+        file_put_contents('composer.json', $before);
+        $context = ContextFactory::create(null, $this->tempDir);
+        $context->setNextVersion('1.1.0');
+
+        (new UpdateVersionAction())->execute($context, (new TestConsole())->console);
+
+        self::assertSame($after, file_get_contents('composer.json'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideUpdateVersionChangesRootKeyOnlyCases(): iterable
+    {
+        yield 'last key without comma' => ['{"name": "a/b", "version":"1.0.0"}', '{"name": "a/b", "version":"1.1.0"}'];
+
+        yield 'nested key first' => [
+            '{"extra": {"version": "9.9.9", "x": "{\\"version\\": \\"8\\""}, "version": "1.0.0"}',
+            '{"extra": {"version": "9.9.9", "x": "{\\"version\\": \\"8\\""}, "version": "1.1.0"}',
+        ];
+    }
+
+    #[Test]
+    public function updateVersionIgnoresNestedKeyWithoutRootKey(): void
+    {
+        $json = '{"extra": {"version": "9.9.9"}, "require": {"version": "1.0.0"}}';
+        file_put_contents('composer.json', $json);
+        $context = ContextFactory::create(null, $this->tempDir);
+        $context->setNextVersion('1.1.0');
+        $console = new TestConsole();
+
+        (new UpdateVersionAction())->execute($context, $console->console);
+
+        self::assertSame($json, file_get_contents('composer.json'));
+        self::assertSame([], $context->getModifiedFiles());
+        self::assertStringContainsString('No "version" field found in "composer.json"', $console->fetch());
+    }
+
     #[Test]
     public function updateVersionInDryRun(): void
     {
