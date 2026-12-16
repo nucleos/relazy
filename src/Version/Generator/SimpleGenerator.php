@@ -31,6 +31,11 @@ final class SimpleGenerator implements Generator
         return (string) ++$numericVersion;
     }
 
+    public function suggestNextVersion(Context $context): string
+    {
+        return $this->generateNextVersion($context);
+    }
+
     public function getInitialVersion(): string
     {
         return '0';
