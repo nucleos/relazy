@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Command;
 
-use Exception;
 use Nucleos\Relazy\Action\Action;
 use Nucleos\Relazy\Config\RelazyConfig;
 use Nucleos\Relazy\Context;
@@ -66,9 +65,9 @@ final class ReleaseCommand extends BaseCommand
             throw new RelazyException('Not currently on any branch');
         }
 
-        $this->executeActions($console, $config->getStartupActions(), 'Startup');
-
         $this->informationCollector->handleCommandInput($input);
+
+        $this->executeActions($console, $config->getStartupActions(), 'Startup');
     }
 
     protected function interact(InputInterface $input, OutputInterface $output): void
@@ -181,17 +180,12 @@ final class ReleaseCommand extends BaseCommand
                     'description' => 'This is the first release for the current branch',
                 ])
             );
-        } catch (Exception) {
         }
 
         $this->bindInteractionRequests($config->getGenerator());
         $this->bindInteractionRequests($config->getPersister());
 
-        foreach ($config->getPreReleaseActions() as $action) {
-            $this->bindInteractionRequests($action);
-        }
-
-        foreach ($config->getPostReleaseActions() as $action) {
+        foreach ([...$config->getStartupActions(), ...$config->getPreReleaseActions(), ...$config->getPostReleaseActions()] as $action) {
             $this->bindInteractionRequests($action);
         }
     }

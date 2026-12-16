@@ -33,15 +33,9 @@ final class UpdateVersionAction extends AbstractAction
             throw CommandOrderException::forField('next version');
         }
 
-        $fileContent = preg_replace(
-            '/("version"\s*:\s*)"[^"]*"/',
-            '${1}"'.addcslashes($newVersion, '\$').'"',
-            $this->getRawContent(),
-            1,
-            $count
-        );
+        $fileContent = self::replaceTopLevelVersion($this->getRawContent(), $newVersion);
 
-        if (null === $fileContent || 0 === $count) {
+        if (null === $fileContent) {
             $console->writeWarning(\sprintf('No "version" field found in "%s", nothing updated', self::COMPOSER_JSON_FILE));
 
             return;
@@ -50,5 +44,29 @@ final class UpdateVersionAction extends AbstractAction
         file_put_contents($composerFile, $fileContent);
 
         $context->addModifiedFile($composerFile);
+    }
+
+    /**
+     * Replaces the value of the root "version" key only, keeping the file's formatting.
+     */
+    private static function replaceTopLevelVersion(string $json, string $version): ?string
+    {
+        preg_match_all('/"(?:[^"\\\]|\\\.)*"|[{}\[\]]/', $json, $tokens, PREG_OFFSET_CAPTURE);
+
+        $depth = 0;
+
+        foreach ($tokens[0] as [$token, $offset]) {
+            if (1 === $depth && 1 === preg_match('/\G("version"\s*:\s*)"(?:[^"\\\]|\\\.)*"/', $json, $match, 0, $offset)) {
+                return substr_replace($json, $match[1].json_encode($version, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), $offset, \strlen($match[0]));
+            }
+
+            $depth += match ($token) {
+                '{', '['  => 1,
+                '}', ']'  => -1,
+                default   => 0,
+            };
+        }
+
+        return null;
     }
 }

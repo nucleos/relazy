@@ -19,13 +19,10 @@ use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Interaction\InteractionType;
 use Nucleos\Relazy\Output\Console;
-use Nucleos\Relazy\Version\ReleaseType;
 
 final class UpdateAction extends BaseAction implements InteractionRequestAware
 {
     private const COMMENT = 'comment';
-
-    private const TYPE = 'type';
 
     private readonly bool $dumpCommits;
 
@@ -71,7 +68,7 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
         $manager->update(
             $nextVersion,
             $this->getComment($context),
-            $this->getReleaseType($context),
+            $context->getReleaseType($nextVersion),
             $extraLines
         );
 
@@ -93,12 +90,5 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
         $comment = $context->getInformationCollection()->getValue(self::COMMENT);
 
         return \is_string($comment) ? $comment : null;
-    }
-
-    private function getReleaseType(Context $context): ?ReleaseType
-    {
-        $type = $context->getInformationCollection()->getValue(self::TYPE, null);
-
-        return \is_string($type) ? ReleaseType::tryFrom($type) : null;
     }
 }

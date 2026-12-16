@@ -15,6 +15,8 @@ use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Interaction\InteractionCollector;
 use Nucleos\Relazy\Tests\Support\ContextFactory;
+use Nucleos\Relazy\Version\Generator\SemanticGenerator;
+use Nucleos\Relazy\Version\ReleaseType;
 use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -64,6 +66,22 @@ final class ContextTest extends TestCase
         self::assertSame('1.0.1', $context->requireNextVersion());
         self::assertSame('0.0.0', $context->getInitialVersion());
         self::assertSame('\d+', $context->getVersionRegexPattern());
+    }
+
+    #[Test]
+    public function releaseTypeChosenByUser(): void
+    {
+        $this->collector->registerRequests((new SemanticGenerator())->getInteractionRequest());
+        $this->collector->setValue('type', 'minor');
+
+        self::assertSame(ReleaseType::MINOR, $this->context->withCurrentVersion('1.0.0')->getReleaseType('2.0.0'));
+    }
+
+    #[Test]
+    public function releaseTypeDerivedWithoutRequest(): void
+    {
+        self::assertSame(ReleaseType::MAJOR, $this->context->withCurrentVersion('1.0.0')->getReleaseType('2.0.0'));
+        self::assertNull($this->context->getReleaseType('2.0.0'));
     }
 
     #[Test]

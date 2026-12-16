@@ -26,6 +26,7 @@ use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AbstractAction::class)]
@@ -219,6 +220,58 @@ final class ComposerActionTest extends TestCase
         (new DependencyStabilityCheckAction([['a/a', 'require'], ['b/b', 'require-dev']]))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
+    /**
+     * @param array<array-key, array{0: string, 1?: string}|string> $allowList
+     */
+    #[DataProvider('provideDependencyStabilityAllowListFormatsCases')]
+    #[Test]
+    public function dependencyStabilityAllowListFormats(array $allowList): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        file_put_contents('composer.json', '{"require": {"a/a": "dev-main"}, "require-dev": {"b/b": "dev-main"}}');
+        (new DependencyStabilityCheckAction($allowList))->execute(ContextFactory::create(), (new TestConsole())->console);
+    }
+
+    /**
+     * @return iterable<string, array{array<array-key, array{0: string, 1?: string}|string>}>
+     */
+    public static function provideDependencyStabilityAllowListFormatsCases(): iterable
+    {
+        yield 'package names' => [['a/a', 'b/b']];
+
+        yield 'package => section' => [['a/a' => 'require', 'b/b' => 'require-dev']];
+
+        yield 'mixed' => [['a/a', 'b/b' => 'require-dev', ['a/a', 'require']]];
+    }
+
+    #[Test]
+    public function dependencyStabilityPackageSectionAllowListDoesNotLeak(): void
+    {
+        file_put_contents('composer.json', '{"require-dev": {"a/a": "dev-main"}}');
+
+        $this->expectException(CommandException::class);
+        $this->expectExceptionMessage('a/a uses dev-version');
+
+        (new DependencyStabilityCheckAction(['a/a' => 'require']))->execute(ContextFactory::create(), (new TestConsole())->console);
+    }
+
+    /**
+     * @param mixed[] $allowList
+     */
+    #[TestWith([[[]]])]
+    #[TestWith([[['a/a', 1]]])]
+    #[TestWith([[42]])]
+    #[Test]
+    public function dependencyStabilityRejectsInvalidAllowListEntry(array $allowList): void
+    {
+        $this->expectException(CommandException::class);
+        $this->expectExceptionMessage('configuration error: invalid allowList entry');
+
+        // @phpstan-ignore argument.type (invalid config on purpose)
+        new DependencyStabilityCheckAction($allowList);
+    }
+
     #[Test]
     public function dependencyStabilitySectionAllowListDoesNotLeak(): void
     {
@@ -258,6 +311,48 @@ final class ComposerActionTest extends TestCase
 
         self::assertStringContainsString('"version": "1.1.0",', (string) file_get_contents('composer.json'));
         self::assertSame([$this->tempDir.'/composer.json'], $context->getModifiedFiles());
+    }
+
+    #[DataProvider('provideUpdateVersionChangesRootKeyOnlyCases')]
+    #[Test]
+    public function updateVersionChangesRootKeyOnly(string $before, string $after): void
+    {
+        file_put_contents('composer.json', $before);
+        $context = ContextFactory::create(null, $this->tempDir);
+        $context->setNextVersion('1.1.0');
+
+        (new UpdateVersionAction())->execute($context, (new TestConsole())->console);
+
+        self::assertSame($after, file_get_contents('composer.json'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideUpdateVersionChangesRootKeyOnlyCases(): iterable
+    {
+        yield 'last key without comma' => ['{"name": "a/b", "version":"1.0.0"}', '{"name": "a/b", "version":"1.1.0"}'];
+
+        yield 'nested key first' => [
+            '{"extra": {"version": "9.9.9", "x": "{\"version\": \"8\""}, "version": "1.0.0"}',
+            '{"extra": {"version": "9.9.9", "x": "{\"version\": \"8\""}, "version": "1.1.0"}',
+        ];
+    }
+
+    #[Test]
+    public function updateVersionIgnoresNestedKeyWithoutRootKey(): void
+    {
+        $json = '{"extra": {"version": "9.9.9"}, "require": {"version": "1.0.0"}}';
+        file_put_contents('composer.json', $json);
+        $context = ContextFactory::create(null, $this->tempDir);
+        $context->setNextVersion('1.1.0');
+        $console = new TestConsole();
+
+        (new UpdateVersionAction())->execute($context, $console->console);
+
+        self::assertSame($json, file_get_contents('composer.json'));
+        self::assertSame([], $context->getModifiedFiles());
+        self::assertStringContainsString('No "version" field found in "composer.json"', $console->fetch());
     }
 
     #[Test]

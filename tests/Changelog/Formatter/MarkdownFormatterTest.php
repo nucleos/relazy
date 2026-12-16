@@ -50,6 +50,17 @@ final class MarkdownFormatterTest extends TestCase
     }
 
     #[Test]
+    public function lastVersionRegexReadsLatestRelease(): void
+    {
+        $formatter = new MarkdownFormatter();
+        $lines     = $formatter->updateExistingLines([], '1.0.0', ReleaseType::MAJOR, 'Title');
+        $lines     = $formatter->updateExistingLines($lines, '1.0.1-rc', ReleaseType::PATCH, 'Fix');
+
+        self::assertSame(1, preg_match($formatter->getLastVersionRegex(), implode("\n", $lines), $m));
+        self::assertSame('1.0.1-rc', $m[1]);
+    }
+
+    #[Test]
     public function invalidFormatting(): void
     {
         $this->expectException(RelazyException::class);

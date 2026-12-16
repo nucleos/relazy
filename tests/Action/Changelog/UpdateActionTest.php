@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Nucleos\Relazy\Tests\Action\Changelog;
 
 use Nucleos\Relazy\Action\Changelog\UpdateAction;
+use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Interaction\InteractionCollector;
@@ -19,6 +20,7 @@ use Nucleos\Relazy\Interaction\InteractionType;
 use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Tests\Support\TempDirectory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
+use Nucleos\Relazy\Version\Generator\SemanticGenerator;
 use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -102,6 +104,21 @@ final class UpdateActionTest extends TestCase
         self::assertStringContainsString('No commits dumped as this is the first release', $console->fetch());
         self::assertStringContainsString('my comment', (string) file_get_contents($this->tempDir.'/CHANGELOG'));
         self::assertSame([$this->tempDir.'/CHANGELOG'], $context->getModifiedFiles());
+    }
+
+    #[Test]
+    public function fixedReleaseTypeWithoutComment(): void
+    {
+        $collector = new InteractionCollector();
+        $collector->registerRequests((new UpdateAction())->getInteractionRequest());
+
+        $context = ContextFactory::create(null, $this->tempDir, $collector, null, '1.2.3', new SemanticGenerator(type: 'minor'), new SemanticFormatter());
+        $context->setNextVersion('1.3.0');
+
+        (new UpdateAction(false, null, $this->tempDir.'/CHANGELOG'))->execute($context, (new TestConsole())->console);
+
+        self::assertStringContainsString('VERSION 1', (string) file_get_contents($this->tempDir.'/CHANGELOG'));
+        self::assertStringContainsString('  1.3.0  ', (string) file_get_contents($this->tempDir.'/CHANGELOG'));
     }
 
     #[Test]

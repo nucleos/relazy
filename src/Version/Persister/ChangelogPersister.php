@@ -16,13 +16,10 @@ use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Interaction\InteractionType;
-use Nucleos\Relazy\Version\ReleaseType;
 
 final class ChangelogPersister implements Persister, InteractionRequestAware
 {
     private const COMMENT = 'comment';
-
-    private const TYPE = 'type';
 
     private readonly string $location;
 
@@ -39,14 +36,13 @@ final class ChangelogPersister implements Persister, InteractionRequestAware
     public function save(string $versionNumber, Context $context): string
     {
         $comment = $context->getInformationCollection()->getValue(self::COMMENT);
-        $type    = $context->getInformationCollection()->getValue(self::TYPE, null);
 
         $this
             ->getChangelogManager($context)
             ->update(
                 $versionNumber,
                 \is_string($comment) ? $comment : null,
-                \is_string($type) ? ReleaseType::tryFrom($type) : null
+                $context->getReleaseType($versionNumber)
             )
         ;
 

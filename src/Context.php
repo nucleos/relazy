@@ -16,10 +16,13 @@ use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Interaction\InteractionCollection;
 use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Persister\Persister;
+use Nucleos\Relazy\Version\ReleaseType;
 use Nucleos\Relazy\VersionControl\VersionControl;
 
 final class Context
 {
+    private const RELEASE_TYPE = 'type';
+
     private bool $dryRun = false;
 
     private ?string $nextVersion = null;
@@ -103,6 +106,20 @@ final class Context
     public function setNextVersion(?string $nextVersion): void
     {
         $this->nextVersion = $nextVersion;
+    }
+
+    /**
+     * The release type the user chose, else the one derived from the current and the given version.
+     */
+    public function getReleaseType(string $nextVersion): ?ReleaseType
+    {
+        $type = $this->interactionCollection->getValue(self::RELEASE_TYPE, null);
+
+        if (\is_string($type) && null !== ($releaseType = ReleaseType::tryFrom($type))) {
+            return $releaseType;
+        }
+
+        return null === $this->currentVersion ? null : ReleaseType::between($this->currentVersion, $nextVersion);
     }
 
     public function addModifiedFile(string $file): void
