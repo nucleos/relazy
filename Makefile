@@ -14,11 +14,15 @@ lint-composer:
 
 .PHONY: test
 test: vendor-bin/tools/vendor
-	vendor/bin/phpunit --colors=always
+	php -d phar.readonly=0 vendor/bin/phpunit --colors=always
 
 .PHONY: coverage
 coverage: vendor-bin/tools/vendor
-	vendor/bin/phpunit --colors=always --coverage-clover=build/logs/clover.xml
+	php -d phar.readonly=0 vendor/bin/phpunit --colors=always --coverage-clover=build/logs/clover.xml
+
+.PHONY: infection
+infection: vendor-bin/tools/vendor
+	XDEBUG_MODE=coverage vendor/bin/infection --threads=4 --show-mutations=0
 
 .PHONY: cs
 cs: vendor-bin/tools/vendor
