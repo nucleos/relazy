@@ -11,10 +11,12 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Version\Persister;
 
+use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
 use Nucleos\Relazy\Interaction\InteractionCollector;
 use Nucleos\Relazy\Interaction\InteractionType;
 use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Tests\Support\TempDirectory;
+use Nucleos\Relazy\Version\Generator\SemanticGenerator;
 use Nucleos\Relazy\Version\Persister\ChangelogPersister;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -61,6 +63,21 @@ final class ChangelogPersisterTest extends TestCase
         self::assertSame('7', $persister->getCurrentVersion($context));
         self::assertSame('7', $persister->getCurrentVersionTag($context));
         self::assertSame('9', $persister->getTagFromVersion('9', $context));
+    }
+
+    #[Test]
+    public function fixedReleaseTypeAddsMinorSection(): void
+    {
+        $persister = new ChangelogPersister('LOG');
+        $collector = new InteractionCollector();
+        $collector->registerRequests($persister->getInteractionRequest());
+        $context = ContextFactory::create(null, $this->tempDir, $collector, $persister, null, new SemanticGenerator(type: 'minor'), new SemanticFormatter());
+
+        $persister->save('1.0.0', $context->withCurrentVersion('0.0.0'));
+        $persister->save('1.1.0', $context->withCurrentVersion('1.0.0'));
+
+        self::assertSame('1.1.0', $persister->getCurrentVersion($context));
+        self::assertStringContainsString('Version 1.1 - ', (string) file_get_contents($this->tempDir.'/LOG'));
     }
 
     #[Test]
