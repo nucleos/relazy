@@ -173,11 +173,18 @@ final class ReleaseTest extends FunctionalTestCase
             'branch'      => '0.3.x',
         ];
 
-        yield 'maintenance branch falls back to all versions without own tags' => [
+        yield 'maintenance branch falls back to older versions without own tags' => [
             'history'     => static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->tag('1.1.0')->commit(),
             'type'        => 'patch',
             'expectedTag' => '1.1.1',
             'branch'      => '2.0.x',
+        ];
+
+        yield 'maintenance branch without own tags ignores newer versions' => [
+            'history'     => static fn (GitRepository $r) => $r->commit()->tag('0.3.0')->tag('1.2.0')->commit(),
+            'type'        => 'minor',
+            'expectedTag' => '0.4.0',
+            'branch'      => '0.4.x',
         ];
 
         yield 'maintenance branch detection can be disabled' => [

@@ -107,6 +107,41 @@ final class TagPersisterTest extends TestCase
         self::assertSame('2.0.0', $persister->getCurrentVersion($context));
     }
 
+    public function testVersionedBranchWithoutOwnVersionsIgnoresNewerVersions(): void
+    {
+        $persister = new TagPersister(self::SEMVER);
+        $context   = $this->context(['0.3.0', '0.3.1', '1.2.0'], '0.4.x');
+
+        self::assertSame('0.3.1', $persister->getCurrentVersion($context));
+    }
+
+    public function testVersionedBranchWithOnlyNewerVersionsHasNoRelease(): void
+    {
+        $persister = new TagPersister(self::SEMVER);
+        $context   = $this->context(['1.2.0'], '0.4.x');
+
+        $this->expectException(NoReleaseFoundException::class);
+        $this->expectExceptionMessage('No release found for branch [0.4.x]');
+
+        $persister->getCurrentVersion($context);
+    }
+
+    public function testVersionedBranchMatchesWholeVersionParts(): void
+    {
+        $persister = new TagPersister(self::SEMVER);
+        $context   = $this->context(['1.5.0', '10.0.0'], '1');
+
+        self::assertSame('1.5.0', $persister->getCurrentVersion($context));
+    }
+
+    public function testVersionedBranchWithSuffix(): void
+    {
+        $persister = new TagPersister(self::SEMVER);
+        $context   = $this->context(['1.2.0', '1.2.1', '1.3.0'], '1.2-hotfix');
+
+        self::assertSame('1.2.1', $persister->getCurrentVersion($context));
+    }
+
     public function testVersionedBranchIsIgnoredWithoutBranch(): void
     {
         $persister = new TagPersister(self::SEMVER);
