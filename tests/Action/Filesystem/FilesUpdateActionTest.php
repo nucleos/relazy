@@ -21,9 +21,9 @@ use Nucleos\Relazy\Tests\Support\TempDirectory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use PHPUnit\Framework\Attributes\Test;
 
 #[CoversClass(FilesUpdateAction::class)]
 final class FilesUpdateActionTest extends TestCase

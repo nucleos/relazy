@@ -18,10 +18,11 @@ use Nucleos\Relazy\Action\VersionControl\CommitAction;
 use Nucleos\Relazy\Action\VersionControl\CurrentVersionAction;
 use Nucleos\Relazy\Action\VersionControl\LastChangesAction;
 use Nucleos\Relazy\Action\VersionControl\PublishAction;
+use Nucleos\Relazy\Action\VersionControl\TagAction;
 use Nucleos\Relazy\Version\Generator\SimpleGenerator;
 use Nucleos\Relazy\Version\Persister\ChangelogPersister;
-use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Startup, pre and post release actions.
@@ -59,6 +60,36 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame('Release version 1', $repository->subject());
         self::assertSame(['CHANGELOG'], $repository->filesOf());
         self::assertTrue($repository->isClean());
+    }
+
+    #[Test]
+    public function tagActionTagsChangelogRelease(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit());
+        $this->writeConfig(
+            $repository,
+            generator: self::create(SimpleGenerator::class),
+            persister: self::create(ChangelogPersister::class),
+            postReleaseActions: [self::create(TagAction::class)],
+        );
+
+        $tester = $this->release();
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(['1'], $repository->tags());
+    }
+
+    #[Test]
+    public function tagActionWithTagPersisterIsRejected(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
+        $this->writeConfig($repository, 'patch', postReleaseActions: [self::create(TagAction::class)]);
+
+        $tester = $this->runCommand('release');
+
+        self::assertSame(1, $tester->getStatusCode());
+        self::assertStringContainsString('TagAction cannot be used with TagPersister', $tester->getDisplay());
+        self::assertSame(['1.0.0'], $repository->tags());
     }
 
     #[Test]
