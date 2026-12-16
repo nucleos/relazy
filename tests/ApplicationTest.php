@@ -15,6 +15,7 @@ use Nucleos\Relazy\Application;
 use Nucleos\Relazy\Tests\Support\ProjectFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
 
@@ -39,6 +40,23 @@ final class ApplicationTest extends TestCase
         self::assertTrue($application->has('release'));
         self::assertTrue($application->has('current'));
         self::assertTrue($application->has('changes'));
+    }
+
+    #[TestWith(['list'])]
+    #[TestWith(['help'])]
+    #[Test]
+    public function commandsWorkWithoutConfigAndRepository(string $command): void
+    {
+        $this->createTempDirectory();
+        chdir($this->tempDir);
+
+        $application = new Application();
+        $application->setAutoExit(false);
+
+        $tester = new ApplicationTester($application);
+        $tester->run(['command' => $command]);
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
     }
 
     #[Test]

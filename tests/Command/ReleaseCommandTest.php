@@ -202,6 +202,47 @@ PHP);
         self::assertStringContainsString('1.0.1', (string) file_get_contents('CHANGELOG'));
     }
 
+    #[Test]
+    public function startupActionReceivesItsCommandOption(): void
+    {
+        $this->createProjectConfig(<<<'PHP'
+use Nucleos\Relazy\Action\BaseAction;
+use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
+use Nucleos\Relazy\Config\RelazyConfig;
+use Nucleos\Relazy\Context;
+use Nucleos\Relazy\Interaction\InteractionRequest;
+use Nucleos\Relazy\Interaction\InteractionRequestAware;
+use Nucleos\Relazy\Interaction\InteractionType;
+use Nucleos\Relazy\Output\Console;
+use Nucleos\Relazy\Version\Generator\SemanticGenerator;
+use Nucleos\Relazy\Version\Persister\TagPersister;
+use Nucleos\Relazy\VersionControl\Git;
+
+return (new RelazyConfig(new Git()))
+    ->versionGenerator(new SemanticGenerator(type: 'patch'))
+    ->versionPersister(new TagPersister(versionedBranch: false))
+    ->formatter(new SimpleFormatter())
+    ->startupActions([new class extends BaseAction implements InteractionRequestAware {
+        public function execute(Context $context, Console $console): void
+        {
+            $console->writeLine('note: '.$context->getInformationCollection()->getValue('note'));
+        }
+
+        public function getInteractionRequest(): array
+        {
+            return [new InteractionRequest('note', InteractionType::TEXT, ['interactive' => false])];
+        }
+    }])
+;
+PHP);
+        $this->git('tag 1.0.0');
+
+        $tester = new CommandTester(CommandFactory::attach(new ReleaseCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--note' => 'hello'], ['interactive' => false]), $tester->getDisplay());
+        self::assertStringContainsString('note: hello', $tester->getDisplay());
+    }
+
     private function createProjectConfig(string $body): void
     {
         file_put_contents('.relazy.php', "<?php\n\n".$body);
