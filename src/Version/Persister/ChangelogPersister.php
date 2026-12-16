@@ -50,6 +50,8 @@ final class ChangelogPersister implements Persister, InteractionRequestAware
             )
         ;
 
+        $context->addModifiedFile($this->getPath($context));
+
         return $versionNumber;
     }
 
@@ -75,9 +77,11 @@ final class ChangelogPersister implements Persister, InteractionRequestAware
 
     private function getChangelogManager(Context $context): ChangelogManager
     {
-        return new ChangelogManager(
-            $context->getProjectRoot().'/'.$this->location,
-            $context->formatter
-        );
+        return new ChangelogManager($this->getPath($context), $context->formatter);
+    }
+
+    private function getPath(Context $context): string
+    {
+        return $context->getProjectRoot().'/'.$this->location;
     }
 }

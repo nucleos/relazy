@@ -71,4 +71,16 @@ final class ChangelogPersisterTest extends TestCase
 
         self::assertFileExists($this->tempDir.'/CHANGELOG');
     }
+
+    public function testSaveMarksChangelogAsModified(): void
+    {
+        $persister = new ChangelogPersister('LOG');
+        $collector = new InteractionCollector();
+        $collector->registerRequests($persister->getInteractionRequest());
+        $context = ContextFactory::create(null, $this->tempDir, $collector);
+
+        $persister->save('1', $context);
+
+        self::assertSame([$this->tempDir.'/LOG'], $context->getModifiedFiles());
+    }
 }
