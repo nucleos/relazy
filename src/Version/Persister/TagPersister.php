@@ -162,8 +162,6 @@ final class TagPersister implements Persister
             return [];
         }
 
-        return array_filter($versions, static function ($version) use ($branchPrefix) {
-            return str_starts_with($version, $branchPrefix);
-        });
+        return array_filter($versions, static fn ($version): bool => str_starts_with($version, $branchPrefix));
     }
 }

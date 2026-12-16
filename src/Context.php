@@ -32,12 +32,6 @@ final class Context
      */
     public Formatter $formatter;
 
-    private readonly InteractionCollection $interactionCollection;
-
-    private readonly VersionControl $versionControl;
-
-    private readonly string $projectRoot;
-
     private bool $dryRun = false;
 
     private ?string $currentVersion = null;
@@ -50,11 +44,11 @@ final class Context
 
     private ?string $versionRegexPattern = null;
 
-    public function __construct(InteractionCollection $interactionCollection, VersionControl $vcs, string $projectRoot)
-    {
-        $this->interactionCollection = $interactionCollection;
-        $this->versionControl        = $vcs;
-        $this->projectRoot           = $projectRoot;
+    public function __construct(
+        private readonly InteractionCollection $interactionCollection,
+        private readonly VersionControl $versionControl,
+        private readonly string $projectRoot
+    ) {
     }
 
     public function getInitialVersion(): ?string

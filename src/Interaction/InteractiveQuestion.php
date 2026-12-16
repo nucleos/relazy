@@ -16,11 +16,8 @@ use Nucleos\Relazy\Exception\RelazyException;
  */
 final class InteractiveQuestion
 {
-    private readonly InteractionRequest $informationRequest;
-
-    public function __construct(InteractionRequest $informationRequest)
+    public function __construct(private readonly InteractionRequest $informationRequest)
     {
-        $this->informationRequest = $informationRequest;
     }
 
     public function getFormattedText(): string

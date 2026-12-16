@@ -11,14 +11,10 @@ namespace Nucleos\Relazy\Version\Persister;
 
 final class TagValidator
 {
-    public string $regex;
-
-    public string $tagPrefix;
-
-    public function __construct(string $regex, string $tagPrefix = '')
-    {
-        $this->regex     = $regex;
-        $this->tagPrefix = $tagPrefix;
+    public function __construct(
+        public string $regex,
+        public string $tagPrefix = ''
+    ) {
     }
 
     public function isValid(string $tag): bool

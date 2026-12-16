@@ -17,20 +17,18 @@ use Symfony\Component\Process\Process;
 
 class CommandAction extends BaseAction
 {
-    private readonly string $command;
-
     private readonly bool $suppressOutput;
 
     private readonly bool $stopOnError;
 
-    private readonly ?int $timeout;
-
-    public function __construct(string $command, ?bool $suppressOutput = null, ?bool $stopOnError = null, ?int $timeout = null)
-    {
-        $this->command        = $command;
+    public function __construct(
+        private readonly string $command,
+        ?bool $suppressOutput = null,
+        ?bool $stopOnError = null,
+        private readonly ?int $timeout = null
+    ) {
         $this->suppressOutput = $suppressOutput ?? false;
         $this->stopOnError    = $stopOnError    ?? true;
-        $this->timeout        = $timeout;
     }
 
     /**

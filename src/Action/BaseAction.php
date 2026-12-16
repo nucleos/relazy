@@ -21,7 +21,7 @@ abstract class BaseAction implements Action
     {
         $classname = explode('\\', static::class);
 
-        $title = preg_replace('/(?!^)[[:upper:]]+/', '$0', end($classname))   ?? '';
+        $title = preg_replace('/(?!^)[[:upper:]]+/', '$0', array_last($classname))   ?? '';
         $title = preg_replace('/(Action)?$/', '', $title)                     ?? '';
         $title = preg_replace('/(?!^)[[:upper:]][[:lower:]]/', ' $0', $title) ?? '';
 

@@ -136,9 +136,7 @@ final class InteractionRequest
     {
         switch ($this->type) {
             case InteractionType::CHOICE:
-                $this->validateValue([$value, $this->options['choices']], static function ($v, $choices): bool {
-                    return \in_array($v, $choices, true);
-                }, 'Must be one of '.json_encode($this->options['choices'], JSON_THROW_ON_ERROR));
+                $this->validateValue([$value, $this->options['choices']], static fn ($v, $choices): bool => \in_array($v, $choices, true), 'Must be one of '.json_encode($this->options['choices'], JSON_THROW_ON_ERROR));
 
                 break;
 
@@ -155,9 +153,7 @@ final class InteractionRequest
 
             case InteractionType::YES_NO:
                 $value = lcfirst((string) $value[0]);
-                $this->validateValue($value, static function ($v): bool {
-                    return 'y' === $v || 'n' === $v;
-                }, "Must be 'y' or 'n'");
+                $this->validateValue($value, static fn ($v): bool => 'y' === $v || 'n' === $v, "Must be 'y' or 'n'");
 
                 break;
         }
