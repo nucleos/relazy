@@ -113,6 +113,23 @@ final class GitTest extends TestCase
     }
 
     #[Test]
+    public function argumentsAreNotInterpretedByAShell(): void
+    {
+        $message = 'it\'s "$HOME" `touch pwned` ; echo x';
+        $file    = 'name with $dollar & space.txt';
+        file_put_contents($file, "b\n");
+
+        $git = new Git();
+        $git->saveWorkingCopy($message, [$file]);
+        $git->createTag('1.0.0');
+
+        self::assertSame($message."\n", $this->git('log -1 --format=%s'));
+        self::assertSame([], $git->getLocalModifications());
+        self::assertSame([$file => 'A'], $git->getModifiedFilesSince('HEAD~1'));
+        self::assertFileDoesNotExist('pwned');
+    }
+
+    #[Test]
     public function saveWorkingCopyRequiresFiles(): void
     {
         $this->expectException(RelazyException::class);
