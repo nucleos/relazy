@@ -9,7 +9,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-if (!($loader = @include __DIR__.'/../vendor/autoload.php')) {
+if (false === @include __DIR__.'/../vendor/autoload.php') {
     echo <<<'EOT'
 You need to install the project dependencies using Composer:
 $ wget https://getcomposer.org/composer.phar

@@ -12,91 +12,149 @@ declare(strict_types=1);
 namespace Nucleos\Relazy\Tests\Command;
 
 use Nucleos\Relazy\Command\CurrentCommand;
-use PHPUnit\Framework\Attributes\After;
-use PHPUnit\Framework\Attributes\Before;
+use Nucleos\Relazy\Exception\RelazyException;
+use Nucleos\Relazy\Tests\Support\CommandFactory;
+use Nucleos\Relazy\Tests\Support\ProjectFixture;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
+#[CoversClass(CurrentCommand::class)]
 final class CurrentCommandTest extends TestCase
 {
-    private string $previousDir = '';
+    use ProjectFixture;
 
-    private string $projectDir = '';
+    protected function tearDown(): void
+    {
+        $this->removeTempDirectory();
+    }
+
+    public function testNoRelease(): void
+    {
+        $this->createProject();
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute([]));
+        self::assertSame("There is no existing tag\n", $tester->getDisplay());
+    }
+
+    public function testCurrentRelease(): void
+    {
+        $this->createProject();
+        $this->git('tag 1.2.3');
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute([]));
+        self::assertSame("Current release is: 1.2.3\n", $tester->getDisplay());
+    }
+
+    public function testRawVersion(): void
+    {
+        $this->createProject();
+        $this->git('tag 1.2.3');
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute(['--raw' => true]);
+
+        self::assertSame("1.2.3\n", $tester->getDisplay());
+    }
+
+    public function testVcsTag(): void
+    {
+        $this->createProject();
+        $this->git('tag 1.2.3');
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute(['--vcs-tag' => true]);
+
+        self::assertSame("Current release is: 1.2.3 (VCS tag: 1.2.3)\n", $tester->getDisplay());
+    }
 
     public function testSuggestsNextVersionForFixedReleaseType(): void
     {
-        $output = $this->runCurrent('new SemanticGenerator(type: \'minor\')', []);
+        $this->createProject();
+        $this->git('tag 1.2.3');
+        $this->useGenerator("new SemanticGenerator(type: 'minor')");
 
-        self::assertStringContainsString('Current release is: 1.2.3', $output);
-        self::assertStringContainsString('Suggested next release is: 1.3.0', $output);
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute([]);
+
+        self::assertStringContainsString('Current release is: 1.2.3', $tester->getDisplay());
+        self::assertStringContainsString('Suggested next release is: 1.3.0', $tester->getDisplay());
     }
 
     public function testDoesNotSuggestWhenReleaseTypeIsAsked(): void
     {
-        $output = $this->runCurrent('new SemanticGenerator()', []);
+        $this->createProject();
+        $this->git('tag 1.2.3');
 
-        self::assertStringContainsString('Current release is: 1.2.3', $output);
-        self::assertStringNotContainsString('Suggested next release', $output);
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute([]);
+
+        self::assertStringNotContainsString('Suggested next release', $tester->getDisplay());
     }
 
-    public function testRawOutputContainsOnlyCurrentVersion(): void
+    public function testRawOutputOmitsSuggestion(): void
     {
-        $output = $this->runCurrent('new SemanticGenerator(type: \'minor\')', ['--raw' => true]);
+        $this->createProject();
+        $this->git('tag 1.2.3');
+        $this->useGenerator("new SemanticGenerator(type: 'minor')");
 
-        self::assertSame('1.2.3', trim($output));
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute(['--raw' => true]);
+
+        self::assertSame("1.2.3\n", $tester->getDisplay());
     }
 
-    #[Before]
-    protected function enterProject(): void
+    public function testRawVcsTag(): void
     {
-        $this->previousDir = (string) getcwd();
-        $this->projectDir  = sys_get_temp_dir().'/relazy-'.bin2hex(random_bytes(4));
-        mkdir($this->projectDir);
-        chdir($this->projectDir);
+        $this->createProject();
+        $this->git('tag 1.2.3');
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute(['--raw' => true, '--vcs-tag' => true]);
+
+        self::assertSame("1.2.3\n", $tester->getDisplay());
     }
 
-    #[After]
-    protected function leaveProject(): void
+    public function testMissingConfigFile(): void
     {
-        chdir($this->previousDir);
-        @unlink($this->projectDir.'/.relazy.php');
-        @rmdir($this->projectDir);
+        $this->createProject();
+        unlink('.relazy.php');
+
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Impossible to locate the config file');
+
+        (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
     }
 
-    /**
-     * @param array<string, mixed> $options
-     */
-    private function runCurrent(string $generator, array $options): string
+    public function testInvalidConfigFile(): void
     {
-        file_put_contents($this->projectDir.'/.relazy.php', <<<PHP
-            <?php
+        $this->createProject("return 'nope';");
 
-            use Nucleos\\Relazy\\Changelog\\Formatter\\SimpleFormatter;
-            use Nucleos\\Relazy\\Config\\RelazyConfig;
-            use Nucleos\\Relazy\\Version\\Generator\\SemanticGenerator;
-            use Nucleos\\Relazy\\Version\\Persister\\TagPersister;
-            use Nucleos\\Relazy\\VersionControl\\Noop;
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Impossible to load config file');
 
-            \$vcs = new class() extends Noop {
-                public function getTags(): array
-                {
-                    return ['1.2.2', '1.2.3'];
-                }
-            };
+        (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
+    }
 
-            return (new RelazyConfig(\$vcs))
-                ->versionGenerator({$generator})
-                ->versionPersister(new TagPersister(versionedBranch: false))
-                ->formatter(new SimpleFormatter());
-            PHP);
+    public function testThrowingConfigFile(): void
+    {
+        $this->createProject("throw new \\Exception('boom');");
 
-        $application = new Application();
-        $application->addCommand(new CurrentCommand());
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Impossible to load config file');
 
-        $tester = new CommandTester($application->find('current'));
-        $tester->execute($options);
+        (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
+    }
 
-        return $tester->getDisplay();
+    private function useGenerator(string $generator): void
+    {
+        $config = (string) file_get_contents('.relazy.php');
+
+        file_put_contents('.relazy.php', str_replace('new SemanticGenerator()', $generator, $config));
     }
 }

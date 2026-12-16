@@ -44,7 +44,7 @@ final class Git implements VersionControl
         $files = [];
 
         foreach ($this->executeGitCommand(\sprintf('diff --name-status %s', escapeshellarg($tag.'..HEAD'))) as $line) {
-            [$state, $file] = explode("\t", (string) $line);
+            [$state, $file] = explode("\t", $line);
 
             $files[$file] = $state;
         }
@@ -98,22 +98,22 @@ final class Git implements VersionControl
         $branches = $this->executeGitCommand('branch');
 
         foreach ($branches as $branch) {
-            if (!str_starts_with((string) $branch, '* ')) {
+            if (!str_starts_with($branch, '* ')) {
                 continue;
             }
 
-            if (1 === preg_match('/^\*\s\(.*\)$/', (string) $branch)) {
+            if (1 === preg_match('/^\*\s\(.*\)$/', $branch)) {
                 continue;
             }
 
-            return substr((string) $branch, 2);
+            return substr($branch, 2);
         }
 
         throw new RelazyException('Not currently on any branch');
     }
 
     /**
-     * @return array<int, mixed>
+     * @return list<string>
      */
     private function executeGitCommand(string $command): array
     {

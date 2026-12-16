@@ -99,7 +99,9 @@ final class PublishAction extends BaseAction implements InteractionRequestAware
     private function getRemote(Context $context): ?string
     {
         if ($this->askRemoteName) {
-            return $context->getInformationCollection()->getValue(self::REMOTE);
+            $remote = $context->getInformationCollection()->getValue(self::REMOTE);
+
+            return \is_string($remote) ? $remote : null;
         }
 
         return $this->remoteName;

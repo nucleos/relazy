@@ -42,7 +42,7 @@ abstract class BaseAction implements Action
             $process->setTimeout($timeout);
         }
 
-        $process->run(static function ($type, $buffer) use ($console): void {
+        $process->run(static function (string $type, string $buffer) use ($console): void {
             $console->write($buffer);
         });
 

@@ -1,0 +1,22 @@
+{
+    "$schema": "vendor-bin/tools/vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": [
+            "src"
+        ]
+    },
+    "phpUnit": {
+        "customPath": "vendor/bin/phpunit"
+    },
+    "timeout": 20,
+    "initialTestsPhpOptions": "-d phar.readonly=0",
+    "logs": {
+        "text": "build/infection/infection.log",
+        "summary": "build/infection/summary.log"
+    },
+    "minMsi": 75,
+    "minCoveredMsi": 85,
+    "mutators": {
+        "@default": true
+    }
+}

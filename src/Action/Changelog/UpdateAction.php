@@ -67,13 +67,11 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
 
         $nextVersion = $context->requireNextVersion();
 
-        $type = $context->getInformationCollection()->getValue(self::TYPE, null);
-
         $manager = new ChangelogManager($this->file, $context->formatter);
         $manager->update(
             $nextVersion,
-            $context->getInformationCollection()->getValue(self::COMMENT),
-            null === $type ? null : ReleaseType::tryFrom($type),
+            $this->getComment($context),
+            $this->getReleaseType($context),
             $extraLines
         );
 
@@ -88,5 +86,19 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
                 'optional'    => true,
             ]),
         ];
+    }
+
+    private function getComment(Context $context): ?string
+    {
+        $comment = $context->getInformationCollection()->getValue(self::COMMENT);
+
+        return \is_string($comment) ? $comment : null;
+    }
+
+    private function getReleaseType(Context $context): ?ReleaseType
+    {
+        $type = $context->getInformationCollection()->getValue(self::TYPE, null);
+
+        return \is_string($type) ? ReleaseType::tryFrom($type) : null;
     }
 }

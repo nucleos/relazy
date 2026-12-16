@@ -35,8 +35,8 @@ final class DependencyStabilityCheckAction extends AbstractAction
     private array $dependenciesAllowList = [];
 
     /**
-     * @param string[]|null $allowList
-     * @param string[]|null $ignoreList
+     * @param array<array{0: string, 1?: string}>|null $allowList
+     * @param string[]|null                            $ignoreList
      */
     public function __construct(?array $allowList = null, ?array $ignoreList = null)
     {
@@ -52,15 +52,17 @@ final class DependencyStabilityCheckAction extends AbstractAction
         $contents = $this->getContent();
 
         foreach (self::DEPENDENCY_LISTS as $dependencyList) {
-            if (!$this->isListIgnored($dependencyList) && isset($contents[$dependencyList])) {
+            $dependencies = $contents[$dependencyList] ?? null;
+
+            if (!$this->isListIgnored($dependencyList) && \is_array($dependencies)) {
                 $specificAllowList = $this->generateListSpecificAllowList($dependencyList);
-                $this->checkDependencies($contents[$dependencyList], $specificAllowList);
+                $this->checkDependencies($dependencies, $specificAllowList);
             }
         }
     }
 
     /**
-     * @param string[] $allowListConfig
+     * @param array<array{0: string, 1?: string}> $allowListConfig
      */
     private function createAllowLists(array $allowListConfig): void
     {
@@ -102,13 +104,13 @@ final class DependencyStabilityCheckAction extends AbstractAction
     }
 
     /**
-     * @param array<string, string> $dependencyList
-     * @param string[]              $allowList
+     * @param array<mixed> $dependencyList
+     * @param string[]     $allowList
      */
     private function checkDependencies(array $dependencyList, array $allowList = []): void
     {
         foreach ($dependencyList as $dependency => $version) {
-            if (!$this->isDevVersion($version) || \in_array($dependency, $allowList, true)) {
+            if (!\is_string($version) || !$this->isDevVersion($version) || \in_array($dependency, $allowList, true)) {
                 continue;
             }
 

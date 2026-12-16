@@ -43,7 +43,11 @@ final class ChangelogPersister implements Persister, InteractionRequestAware
 
         $this
             ->getChangelogManager($context)
-            ->update($versionNumber, $comment, null === $type ? null : ReleaseType::tryFrom($type))
+            ->update(
+                $versionNumber,
+                \is_string($comment) ? $comment : null,
+                \is_string($type) ? ReleaseType::tryFrom($type) : null
+            )
         ;
 
         return $versionNumber;

@@ -132,7 +132,7 @@ final class PrefixGroupFormatter implements Formatter
     /**
      * @param string[] $groups
      *
-     * @return array<string, mixed>
+     * @return array<string, string[]>
      */
     private function buildGroups(array $groups): array
     {

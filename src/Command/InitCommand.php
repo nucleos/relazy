@@ -86,7 +86,7 @@ final class InitCommand extends Command
 
     private function getConfigPath(): ?string
     {
-        $dir = \defined('RELAZY_ROOT_DIR') ? RELAZY_ROOT_DIR : getcwd();
+        $dir = \defined('RELAZY_ROOT_DIR') && \is_string(RELAZY_ROOT_DIR) ? RELAZY_ROOT_DIR : getcwd();
 
         return false === $dir ? null : $dir.\DIRECTORY_SEPARATOR.self::CONFIG_FILE;
     }
