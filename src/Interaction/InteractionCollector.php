@@ -97,7 +97,7 @@ final class InteractionCollector implements InteractionCollection
                 continue;
             }
 
-            if (!(null !== $value && false !== $value)) {
+            if (null === $value || false === $value) {
                 continue;
             }
 

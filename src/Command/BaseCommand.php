@@ -49,13 +49,12 @@ abstract class BaseCommand extends Command
 
     final protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $config  = $this->getConfig();
-
-        $context = $this->getContext();
-
-        $console = $this->createOutputConsole($input, $output);
-
-        return $this->internalExecute($input, $console, $context, $config);
+        return $this->internalExecute(
+            $input,
+            $this->createOutputConsole($input, $output),
+            $this->getContext(),
+            $this->getConfig()
+        );
     }
 
     abstract protected function internalExecute(
@@ -67,49 +66,15 @@ abstract class BaseCommand extends Command
 
     protected function getContext(): Context
     {
-        if (null === $this->context) {
-            $config  = $this->getConfig();
-
-            $context                   = new Context($this->informationCollector, $config->getVersionControl(), $this->getProjectRootDir());
-            $context->versionGenerator = $config->getGenerator();
-            $context->versionPersister = $config->getPersister();
-            $context->formatter        = $config->getFormatter();
-            $context->setInitialVersion($config->getGenerator()->getInitialVersion());
-            $context->setVersionRegexPattern($config->getGenerator()->getValidationRegex());
-            $context->setCurrentVersion($this->getCurrentVersion($context));
-
-            $this->context = $context;
-        }
-
-        return $this->context;
+        return $this->context ??= $this->createContext();
     }
 
     protected function getConfig(): RelazyConfig
     {
-        if (null === $this->config) {
-            $configFile = $this->getConfigFilePath();
-
-            if (null === $configFile || !is_file($configFile)) {
-                throw new RelazyException(\sprintf('Impossible to locate the config file at %s.', $configFile));
-            }
-
-            try {
-                $config = require $configFile;
-            } catch (Exception) {
-                $config = null;
-            }
-
-            if (!$config instanceof RelazyConfig) {
-                throw new RelazyException(\sprintf('Impossible to load config file (%s)', $configFile));
-            }
-
-            $this->config = $config;
-        }
-
-        return $this->config;
+        return $this->config ??= $this->loadConfig();
     }
 
-    protected function getCurrentVersion(Context $context): ?string
+    protected function getCurrentVersion(Context $context): string
     {
         try {
             $currentVersion = $context->versionPersister->getCurrentVersion($context);
@@ -133,6 +98,43 @@ abstract class BaseCommand extends Command
         $console->setFormatterHelper($this->getHelper('formatter'));
 
         return $console;
+    }
+
+    private function createContext(): Context
+    {
+        $config    = $this->getConfig();
+        $generator = $config->getGenerator();
+
+        $context                   = new Context($this->informationCollector, $config->getVersionControl(), $this->getProjectRootDir());
+        $context->versionGenerator = $generator;
+        $context->versionPersister = $config->getPersister();
+        $context->formatter        = $config->getFormatter();
+        $context->setInitialVersion($generator->getInitialVersion());
+        $context->setVersionRegexPattern($generator->getValidationRegex());
+        $context->setCurrentVersion($this->getCurrentVersion($context));
+
+        return $context;
+    }
+
+    private function loadConfig(): RelazyConfig
+    {
+        $configFile = $this->getConfigFilePath();
+
+        if (null === $configFile || !is_file($configFile)) {
+            throw new RelazyException(\sprintf('Impossible to locate the config file at %s.', $configFile));
+        }
+
+        try {
+            $config = require $configFile;
+        } catch (Exception) {
+            $config = null;
+        }
+
+        if (!$config instanceof RelazyConfig) {
+            throw new RelazyException(\sprintf('Impossible to load config file (%s)', $configFile));
+        }
+
+        return $config;
     }
 
     private function getProjectRootDir(): string

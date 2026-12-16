@@ -66,9 +66,7 @@ final class BuildPackageAction extends BaseAction
         $phar->setMetadata(array_merge(['version' => $context->getReleaseVersion()], $this->metadata));
         $phar->setDefaultStub($this->defaultStubCli, $this->defaultStubWeb);
 
-        $packagePath = $outputFile;
-
-        $console->writeLine('The package has been successfully created in: '.$packagePath);
+        $console->writeLine('The package has been successfully created in: '.$outputFile);
     }
 
     private function getFilename(Context $context): string

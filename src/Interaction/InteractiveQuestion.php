@@ -16,12 +16,7 @@ use Nucleos\Relazy\Exception\RelazyException;
  */
 final class InteractiveQuestion
 {
-    private readonly InteractionRequest $informationRequest;
-
-    public function __construct(InteractionRequest $informationRequest)
-    {
-        $this->informationRequest = $informationRequest;
-    }
+    public function __construct(private readonly InteractionRequest $informationRequest) {}
 
     public function getFormattedText(): string
     {
@@ -40,11 +35,10 @@ final class InteractiveQuestion
             );
         }
 
-        // print the default if exist
         if ($this->hasDefault()) {
             $defaultVal = $this->getDefault();
             if (\is_bool($defaultVal)) {
-                $defaultVal = true === $defaultVal ? 'true' : 'false';
+                $defaultVal = $defaultVal ? 'true' : 'false';
             }
 
             $text .= ' (default: <info>'.$defaultVal.'</info>)';
