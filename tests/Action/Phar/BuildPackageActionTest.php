@@ -69,7 +69,7 @@ final class BuildPackageActionTest extends TestCase
         mkdir($this->tempDir.'/build');
         file_put_contents($this->tempDir.'/src/a.php', '<?php return 1;');
         $context = ContextFactory::create(null, $this->tempDir.'/src');
-        $context->setReleaseVersion('1.2.3');
+        $context->setNextVersion('1.2.3');
         $console = new TestConsole();
 
         (new BuildPackageAction($this->tempDir.'/build', 'pkg', null, ['author' => 'me']))->execute($context, $console->console);

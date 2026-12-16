@@ -56,7 +56,7 @@ final class FilesUpdateActionTest extends TestCase
     public function testRequiresNextVersion(): void
     {
         $context = ContextFactory::create();
-        $context->setCurrentVersion('1.0.0');
+        $context = $context->withCurrentVersion('1.0.0');
 
         $this->expectException(CommandOrderException::class);
 
@@ -92,7 +92,7 @@ final class FilesUpdateActionTest extends TestCase
         mkdir('sub');
         file_put_contents('sub/file.txt', '1.0.0');
         $context = ContextFactory::create(null, $this->tempDir.'/sub');
-        $context->setCurrentVersion('1.0.0');
+        $context = $context->withCurrentVersion('1.0.0');
         $context->setNextVersion('1.0.1');
 
         ob_start();
@@ -160,7 +160,7 @@ final class FilesUpdateActionTest extends TestCase
     private function context(string $current, string $next): Context
     {
         $context = ContextFactory::create(null, $this->tempDir);
-        $context->setCurrentVersion($current);
+        $context = $context->withCurrentVersion($current);
         $context->setNextVersion($next);
 
         return $context;

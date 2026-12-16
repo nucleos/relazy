@@ -20,7 +20,6 @@ use Nucleos\Relazy\Version\Persister\TagPersister;
 use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 
 #[CoversClass(TagPersister::class)]
 final class TagPersisterTest extends TestCase
@@ -43,9 +42,7 @@ final class TagPersisterTest extends TestCase
 
     public function testMissingRegex(): void
     {
-        $context    = $this->context(['1.0.0']);
-        $reflection = new ReflectionProperty($context, 'versionRegexPattern');
-        $reflection->setValue($context, null);
+        $context = $this->context(['1.0.0'], regex: null);
 
         $this->expectException(CommandOrderException::class);
 
@@ -137,15 +134,12 @@ final class TagPersisterTest extends TestCase
     /**
      * @param string[] $tags
      */
-    private function context(array $tags, string $branch = ''): Context
+    private function context(array $tags, string $branch = '', ?string $regex = self::SEMVER): Context
     {
         $vcs = self::createStub(VersionControl::class);
         $vcs->method('getTags')->willReturn($tags);
         $vcs->method('getCurrentBranch')->willReturn($branch);
 
-        $context = ContextFactory::create($vcs);
-        $context->setVersionRegexPattern(self::SEMVER);
-
-        return $context;
+        return ContextFactory::create($vcs, versionRegexPattern: $regex);
     }
 }

@@ -88,9 +88,8 @@ final class UpdateActionTest extends TestCase
         $persister = self::createStub(Persister::class);
         $persister->method('getCurrentVersionTag')->willThrowException(new NoReleaseFoundException());
 
-        $context                   = $this->context(self::createStub(VersionControl::class));
-        $context->versionPersister = $persister;
-        $console                   = new TestConsole();
+        $context = $this->context(self::createStub(VersionControl::class), $persister);
+        $console = new TestConsole();
 
         (new UpdateAction(file: $this->tempDir.'/CHANGELOG'))->execute($context, $console->console);
 
@@ -112,17 +111,18 @@ final class UpdateActionTest extends TestCase
         self::assertSame([], $context->getModifiedFiles());
     }
 
-    private function context(VersionControl $vcs): Context
+    private function context(VersionControl $vcs, ?Persister $persister = null): Context
     {
         $collector = new InteractionCollector();
         $collector->registerRequests((new UpdateAction())->getInteractionRequest());
         $collector->setValue('comment', 'my comment');
 
-        $persister = self::createStub(Persister::class);
-        $persister->method('getCurrentVersionTag')->willReturn('v1.0.0');
+        if (null === $persister) {
+            $persister = self::createStub(Persister::class);
+            $persister->method('getCurrentVersionTag')->willReturn('v1.0.0');
+        }
 
-        $context                   = ContextFactory::create($vcs, $this->tempDir, $collector);
-        $context->versionPersister = $persister;
+        $context = ContextFactory::create($vcs, $this->tempDir, $collector, $persister);
         $context->setNextVersion('2.0.0');
 
         return $context;

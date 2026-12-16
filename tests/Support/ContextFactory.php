@@ -11,24 +11,40 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Support;
 
+use Nucleos\Relazy\Changelog\Formatter\Formatter;
 use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Interaction\InteractionCollector;
+use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
+use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\Version\Persister\TagPersister;
 use Nucleos\Relazy\VersionControl\Noop;
 use Nucleos\Relazy\VersionControl\VersionControl;
 
 final class ContextFactory
 {
-    public static function create(?VersionControl $vcs = null, string $root = '/tmp', ?InteractionCollector $collector = null): Context
-    {
-        $context = new Context($collector ?? new InteractionCollector(), $vcs ?? new Noop(), $root);
-
-        $context->versionGenerator = new SemanticGenerator();
-        $context->versionPersister = new TagPersister();
-        $context->formatter        = new SimpleFormatter();
-
-        return $context;
+    public static function create(
+        ?VersionControl $vcs = null,
+        string $root = '/tmp',
+        ?InteractionCollector $collector = null,
+        ?Persister $persister = null,
+        ?string $currentVersion = null,
+        ?Generator $generator = null,
+        ?Formatter $formatter = null,
+        ?string $initialVersion = null,
+        ?string $versionRegexPattern = null,
+    ): Context {
+        return new Context(
+            $collector ?? new InteractionCollector(),
+            $vcs       ?? new Noop(),
+            $root,
+            $generator ?? new SemanticGenerator(),
+            $persister ?? new TagPersister(),
+            $formatter ?? new SimpleFormatter(),
+            $initialVersion,
+            $versionRegexPattern,
+            $currentVersion,
+        );
     }
 }

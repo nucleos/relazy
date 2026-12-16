@@ -126,7 +126,7 @@ final class VersionControlActionTest extends TestCase
     public function testCurrentVersionIsPrinted(): void
     {
         $context = ContextFactory::create();
-        $context->setCurrentVersion('1.2.3');
+        $context = $context->withCurrentVersion('1.2.3');
         $console = new TestConsole();
 
         (new CurrentVersionAction())->execute($context, $console->console);
@@ -138,8 +138,7 @@ final class VersionControlActionTest extends TestCase
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('getAllModificationsSince')->with('v1.0.0')->willReturn(['abc one', 'def two']);
-        $context                   = ContextFactory::create($vcs);
-        $context->versionPersister = $this->persister('v1.0.0');
+        $context                   = ContextFactory::create($vcs, persister: $this->persister('v1.0.0'));
         $console                   = new TestConsole();
 
         (new LastChangesAction())->execute($context, $console->console);
@@ -151,8 +150,7 @@ final class VersionControlActionTest extends TestCase
     {
         $persister = self::createStub(Persister::class);
         $persister->method('getCurrentVersionTag')->willThrowException(new NoReleaseFoundException('nothing'));
-        $context                   = ContextFactory::create();
-        $context->versionPersister = $persister;
+        $context                   = ContextFactory::create(persister: $persister);
         $console                   = new TestConsole();
 
         (new LastChangesAction())->execute($context, $console->console);
@@ -164,8 +162,7 @@ final class VersionControlActionTest extends TestCase
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('createTag')->with('v1.1.0');
-        $context                   = ContextFactory::create($vcs);
-        $context->versionPersister = $this->persister('v1.0.0', 'v1.1.0');
+        $context = ContextFactory::create($vcs, persister: $this->persister('v1.0.0', 'v1.1.0'));
         $context->setNextVersion('1.1.0');
 
         (new TagAction())->execute($context, (new TestConsole())->console);
@@ -299,8 +296,7 @@ final class VersionControlActionTest extends TestCase
         $collector = new InteractionCollector();
         $collector->registerRequests(($action ?? new PublishAction(askRemoteName: true))->getInteractionRequest());
 
-        $context                   = ContextFactory::create($vcs, '/tmp', $collector);
-        $context->versionPersister = $this->persister('v1.0.0', 'v1.1.0');
+        $context = ContextFactory::create($vcs, '/tmp', $collector, persister: $this->persister('v1.0.0', 'v1.1.0'));
         $context->setNextVersion('1.1.0');
 
         return $context;

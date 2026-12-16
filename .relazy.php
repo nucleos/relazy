@@ -9,6 +9,7 @@
  * file that was distributed with this source code.
  */
 
+use Nucleos\Relazy\Action\Changelog\ChangelogPreviewAction;
 use Nucleos\Relazy\Action\Changelog\UpdateAction;
 use Nucleos\Relazy\Action\Composer\OutdatedAction;
 use Nucleos\Relazy\Action\Composer\StabilityCheckAction;
@@ -35,6 +36,7 @@ return (new RelazyConfig(new Git()))
         new StabilityCheckAction(),
         new OutdatedAction(),
         new LastChangesAction(),
+        new ChangelogPreviewAction(),
         new CurrentVersionAction(),
     ])
     ->preReleaseActions([

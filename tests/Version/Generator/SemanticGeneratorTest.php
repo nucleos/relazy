@@ -11,13 +11,12 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Version\Generator;
 
-use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Interaction\InteractionCollector;
 use Nucleos\Relazy\Interaction\InteractionType;
+use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
-use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -28,8 +27,7 @@ final class SemanticGeneratorTest extends TestCase
     #[DataProvider('provideGenerateNextVersionCases')]
     public function testGenerateNextVersion(string $current, string $type, string $expected, ?string $label, ?bool $allowLabel): void
     {
-        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
-        $context->setCurrentVersion($current);
+        $context = ContextFactory::create(currentVersion: $current);
 
         self::assertSame($expected, (new SemanticGenerator($label, $allowLabel, $type))->generateNextVersion($context));
     }
@@ -65,8 +63,7 @@ final class SemanticGeneratorTest extends TestCase
     #[DataProvider('provideSuggestNextVersionCases')]
     public function testSuggestNextVersion(SemanticGenerator $generator, string $current, ?string $expected): void
     {
-        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
-        $context->setCurrentVersion($current);
+        $context = ContextFactory::create(currentVersion: $current);
 
         self::assertSame($expected, $generator->suggestNextVersion($context));
     }
@@ -94,16 +91,14 @@ final class SemanticGeneratorTest extends TestCase
         $collector->setValue('type', 'minor');
         $collector->setValue('label', 'beta');
 
-        $context = new Context($collector, new Noop(), '/tmp');
-        $context->setCurrentVersion('1.2.3');
+        $context = ContextFactory::create(collector: $collector, currentVersion: '1.2.3');
 
         self::assertSame('1.3.0-beta', $generator->generateNextVersion($context));
     }
 
     public function testGenerateNextVersionWithInvalidVersion(): void
     {
-        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
-        $context->setCurrentVersion('1.2');
+        $context = ContextFactory::create(currentVersion: '1.2');
 
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Current version format is invalid (1.2). It should be major.minor.patch');
@@ -113,7 +108,7 @@ final class SemanticGeneratorTest extends TestCase
 
     public function testGenerateNextVersionRequiresCurrentVersion(): void
     {
-        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
+        $context = ContextFactory::create();
 
         $this->expectException(CommandOrderException::class);
 

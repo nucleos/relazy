@@ -11,11 +11,9 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Version\Generator;
 
-use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\RelazyException;
-use Nucleos\Relazy\Interaction\InteractionCollector;
+use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Version\Generator\SimpleGenerator;
-use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -24,24 +22,21 @@ final class SimpleGeneratorTest extends TestCase
 {
     public function testGenerateNextVersion(): void
     {
-        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
-        $context->setCurrentVersion('41');
+        $context = ContextFactory::create(currentVersion: '41');
 
         self::assertSame('42', (new SimpleGenerator())->generateNextVersion($context));
     }
 
     public function testSuggestNextVersion(): void
     {
-        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
-        $context->setCurrentVersion('4');
+        $context = ContextFactory::create(currentVersion: '4');
 
         self::assertSame('5', (new SimpleGenerator())->suggestNextVersion($context));
     }
 
     public function testGenerateNextVersionWithInvalidVersion(): void
     {
-        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
-        $context->setCurrentVersion('abc');
+        $context = ContextFactory::create(currentVersion: 'abc');
 
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Current version format is invalid (abc). It should be numeric');
