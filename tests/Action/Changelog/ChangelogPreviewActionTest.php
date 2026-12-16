@@ -80,7 +80,7 @@ final class ChangelogPreviewActionTest extends TestCase
 
     public function testExecuteWarnsWhenNoReleaseExists(): void
     {
-        $vcs       = $this->createMock(VersionControl::class);
+        $vcs       = self::createStub(VersionControl::class);
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::never())->method('updateExistingLines');
 
