@@ -42,8 +42,6 @@ final class CurrentCommand extends BaseCommand
         Context $context,
         RelazyConfig $config
     ): int {
-        $isTag = true === $input->getOption(self::VCS_TAG);
-
         try {
             $version = $config->getPersister()->getCurrentVersion($context);
         } catch (NoReleaseFoundException) {
@@ -52,30 +50,48 @@ final class CurrentCommand extends BaseCommand
             return Command::SUCCESS;
         }
 
-        $vcsTag = null;
-        if ($isTag) {
-            $vcsTag = $config->getPersister()->getCurrentVersionTag($context);
-        }
-
-        if (true === $input->getOption(self::RAW)) {
-            $console->writeLine($isTag ? $vcsTag : $version);
-        } else {
-            $msg = \sprintf('Current release is: <green>%s</green>', $version);
-
-            if ($isTag) {
-                $msg .= \sprintf(' (VCS tag: <green>%s</green>)', $vcsTag);
-            }
-
-            $console->writeLine($msg);
-
-            $next = $this->suggestNextVersion($context, $config);
-
-            if (null !== $next) {
-                $console->writeLine(\sprintf('Suggested next release is: <green>%s</green>', $next));
-            }
-        }
+        $this->writeRelease($input, $console, $context, $config, $version);
 
         return Command::SUCCESS;
+    }
+
+    private function writeRelease(InputInterface $input, Console $console, Context $context, RelazyConfig $config, string $version): void
+    {
+        $vcsTag = $this->findVcsTag($input, $context, $config);
+
+        if (true === $input->getOption(self::RAW)) {
+            $console->writeLine($vcsTag ?? $version);
+
+            return;
+        }
+
+        $this->writeSummary($console, $context, $config, $version, $vcsTag);
+    }
+
+    private function findVcsTag(InputInterface $input, Context $context, RelazyConfig $config): ?string
+    {
+        if (true !== $input->getOption(self::VCS_TAG)) {
+            return null;
+        }
+
+        return $config->getPersister()->getCurrentVersionTag($context);
+    }
+
+    private function writeSummary(Console $console, Context $context, RelazyConfig $config, string $version, ?string $vcsTag): void
+    {
+        $msg = \sprintf('Current release is: <green>%s</green>', $version);
+
+        if (null !== $vcsTag) {
+            $msg .= \sprintf(' (VCS tag: <green>%s</green>)', $vcsTag);
+        }
+
+        $console->writeLine($msg);
+
+        $next = $this->suggestNextVersion($context, $config);
+
+        if (null !== $next) {
+            $console->writeLine(\sprintf('Suggested next release is: <green>%s</green>', $next));
+        }
     }
 
     private function suggestNextVersion(Context $context, RelazyConfig $config): ?string
