@@ -5,6 +5,7 @@
     "require-dev": {
         "deptrac/deptrac": "^4.0",
         "friendsofphp/php-cs-fixer": "^3.16",
+        "infection/infection": "^0.35",
         "maglnet/composer-require-checker": "^4.6",
         "matthiasnoback/symfony-dependency-injection-test": "^6.0",
         "phpmd/phpmd": "^3.0",
@@ -19,7 +20,8 @@
     },
     "config": {
         "allow-plugins": {
-            "phpstan/extension-installer": true
+            "phpstan/extension-installer": true,
+            "infection/extension-installer": true
         },
         "bin-dir": "../../vendor/bin"
     }

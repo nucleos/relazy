@@ -35,8 +35,8 @@ final class DependencyStabilityCheckAction extends AbstractAction
     private array $dependenciesAllowList = [];
 
     /**
-     * @param string[]|null $allowList
-     * @param string[]|null $ignoreList
+     * @param array<array{0: string, 1?: string}>|null $allowList
+     * @param string[]|null                            $ignoreList
      */
     public function __construct(?array $allowList = null, ?array $ignoreList = null)
     {
@@ -60,7 +60,7 @@ final class DependencyStabilityCheckAction extends AbstractAction
     }
 
     /**
-     * @param string[] $allowListConfig
+     * @param array<array{0: string, 1?: string}> $allowListConfig
      */
     private function createAllowLists(array $allowListConfig): void
     {

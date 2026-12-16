@@ -20,12 +20,12 @@ use Nucleos\Relazy\Output\Console;
 final class FilesUpdateAction extends BaseAction
 {
     /**
-     * @var array<string, string>
+     * @var array<string, string|null>
      */
     private readonly array $files;
 
     /**
-     * @param array<string, string> $files
+     * @param array<string, string|null> $files
      */
     public function __construct(array $files)
     {

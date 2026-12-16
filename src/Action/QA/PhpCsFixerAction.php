@@ -29,7 +29,7 @@ final class PhpCsFixerAction extends AbstractQualityToolAction
     protected function buildCommand(Context $context): string
     {
         if ($context->isDryRun()) {
-            return ' --dry-run';
+            return parent::buildCommand($context).' --dry-run';
         }
 
         return parent::buildCommand($context);

@@ -39,7 +39,7 @@ final class ChangelogPersister implements Persister, InteractionRequestAware
     public function save(string $versionNumber, Context $context): string
     {
         $comment = $context->getInformationCollection()->getValue(self::COMMENT);
-        $type    = ReleaseType::tryFrom($context->getInformationCollection()->getValue(self::TYPE, null));
+        $type    = ReleaseType::tryFrom((string) $context->getInformationCollection()->getValue(self::TYPE, null));
 
         $this
             ->getChangelogManager($context)

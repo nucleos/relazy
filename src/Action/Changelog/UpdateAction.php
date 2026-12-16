@@ -73,7 +73,7 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
         $manager->update(
             $nextVersion,
             $context->getInformationCollection()->getValue(self::COMMENT),
-            ReleaseType::tryFrom($context->getInformationCollection()->getValue(self::TYPE, null)),
+            ReleaseType::tryFrom((string) $context->getInformationCollection()->getValue(self::TYPE, null)),
             $extraLines
         );
 
