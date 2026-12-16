@@ -19,13 +19,15 @@ use Nucleos\Relazy\Action\Shell\CommandAction;
 use Nucleos\Relazy\Action\VersionControl\CurrentVersionAction;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(BaseAction::class)]
 final class BaseActionTest extends TestCase
 {
     #[DataProvider('provideTitleCases')]
-    public function testTitle(BaseAction $action, string $expected): void
+    #[Test]
+    public function title(BaseAction $action, string $expected): void
     {
         self::assertSame($expected, $action->getTitle());
     }

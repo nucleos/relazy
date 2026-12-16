@@ -13,6 +13,7 @@ namespace Nucleos\Relazy\Tests\Changelog\Formatter;
 
 use Nucleos\Relazy\Changelog\Formatter\PrefixGroupFormatter;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PrefixGroupFormatter::class)]
@@ -20,7 +21,8 @@ final class PrefixGroupFormatterTest extends TestCase
 {
     private const DATE = '~^## \[%s\] - \d{2}/\d{2}/\d{4} \d{2}:\d{2}%s$~';
 
-    public function testWithoutExtraLines(): void
+    #[Test]
+    public function withoutExtraLines(): void
     {
         $lines = (new PrefixGroupFormatter())->updateExistingLines([], '1.0.0', null, null);
 
@@ -29,14 +31,16 @@ final class PrefixGroupFormatterTest extends TestCase
         self::assertSame('', $lines[1]);
     }
 
-    public function testCommentIsAppended(): void
+    #[Test]
+    public function commentIsAppended(): void
     {
         $lines = (new PrefixGroupFormatter())->updateExistingLines([], '1.0.0', null, 'Hello');
 
         self::assertMatchesRegularExpression(\sprintf(self::DATE, '1\.0\.0', ' Hello'), $lines[0]);
     }
 
-    public function testGroupsDefaultGroupAndIgnoredPrefixes(): void
+    #[Test]
+    public function groupsDefaultGroupAndIgnoredPrefixes(): void
     {
         $formatter = new PrefixGroupFormatter('Changed', ['Feature', 'Fixed', 'Changed'], ['Doc']);
 
@@ -70,14 +74,16 @@ final class PrefixGroupFormatterTest extends TestCase
         self::assertNotContains('### DOC', $lines);
     }
 
-    public function testDefaultGroupFallback(): void
+    #[Test]
+    public function defaultGroupFallback(): void
     {
         $lines = (new PrefixGroupFormatter())->updateExistingLines([], '1.0.0', null, null, ['abc1234 message']);
 
         self::assertContains('### CHANGED', $lines);
     }
 
-    public function testInsertsBeforeExistingRelease(): void
+    #[Test]
+    public function insertsBeforeExistingRelease(): void
     {
         $existing = ['# Changelog', '', '## [1.0.0] - 01/01/2020 10:00', '', '### CHANGED'];
 
@@ -90,7 +96,8 @@ final class PrefixGroupFormatterTest extends TestCase
         self::assertSame('## [1.0.0] - 01/01/2020 10:00', $lines[4]);
     }
 
-    public function testLastVersionRegex(): void
+    #[Test]
+    public function lastVersionRegex(): void
     {
         self::assertSame(1, preg_match((new PrefixGroupFormatter())->getLastVersionRegex(), '## [1.2.3-rc] - 01/01/2020', $m));
         self::assertSame('1.2.3-rc', $m[1]);

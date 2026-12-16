@@ -17,6 +17,7 @@ use Nucleos\Relazy\Interaction\InteractionCollector;
 use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Context::class)]
@@ -35,7 +36,8 @@ final class ContextTest extends TestCase
         $this->context   = ContextFactory::create($this->vcs, '/root', $this->collector);
     }
 
-    public function testConstructorValues(): void
+    #[Test]
+    public function constructorValues(): void
     {
         self::assertSame($this->collector, $this->context->getInformationCollection());
         self::assertSame($this->vcs, $this->context->getVersionControl());
@@ -48,7 +50,8 @@ final class ContextTest extends TestCase
         self::assertSame([], $this->context->getModifiedFiles());
     }
 
-    public function testStateAccessors(): void
+    #[Test]
+    public function stateAccessors(): void
     {
         $context = ContextFactory::create(initialVersion: '0.0.0', versionRegexPattern: '\d+')->withCurrentVersion('1.0.0');
         $context->setDryRun(true);
@@ -63,7 +66,8 @@ final class ContextTest extends TestCase
         self::assertSame('\d+', $context->getVersionRegexPattern());
     }
 
-    public function testWithCurrentVersionLeavesOriginalUntouched(): void
+    #[Test]
+    public function withCurrentVersionLeavesOriginalUntouched(): void
     {
         $changed = $this->context->withCurrentVersion('2.0.0');
 
@@ -71,7 +75,8 @@ final class ContextTest extends TestCase
         self::assertSame('2.0.0', $changed->getCurrentVersion());
     }
 
-    public function testRequireCurrentVersionFails(): void
+    #[Test]
+    public function requireCurrentVersionFails(): void
     {
         $this->expectException(CommandOrderException::class);
         $this->expectExceptionMessage('current version');
@@ -79,7 +84,8 @@ final class ContextTest extends TestCase
         $this->context->requireCurrentVersion();
     }
 
-    public function testRequireNextVersionFails(): void
+    #[Test]
+    public function requireNextVersionFails(): void
     {
         $this->expectException(CommandOrderException::class);
         $this->expectExceptionMessage('next version');
@@ -87,7 +93,8 @@ final class ContextTest extends TestCase
         $this->context->requireNextVersion();
     }
 
-    public function testModifiedFilesAreUnique(): void
+    #[Test]
+    public function modifiedFilesAreUnique(): void
     {
         $this->context->addModifiedFile('a.txt');
         $this->context->addModifiedFile('b.txt');
@@ -96,7 +103,8 @@ final class ContextTest extends TestCase
         self::assertSame(['a.txt', 'b.txt'], $this->context->getModifiedFiles());
     }
 
-    public function testNumericFileNamesStayStrings(): void
+    #[Test]
+    public function numericFileNamesStayStrings(): void
     {
         $this->context->addModifiedFile('123');
 

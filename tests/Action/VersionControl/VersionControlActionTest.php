@@ -29,6 +29,7 @@ use Nucleos\Relazy\Tests\Support\TestConsole;
 use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(CheckWorkingCopyAction::class)]
@@ -39,7 +40,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(TagAction::class)]
 final class VersionControlActionTest extends TestCase
 {
-    public function testCheckWorkingCopyPasses(): void
+    #[Test]
+    public function checkWorkingCopyPasses(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -49,7 +51,8 @@ final class VersionControlActionTest extends TestCase
         (new CheckWorkingCopyAction())->execute(ContextFactory::create($vcs), (new TestConsole())->console);
     }
 
-    public function testCheckWorkingCopyFails(): void
+    #[Test]
+    public function checkWorkingCopyFails(): void
     {
         $vcs = self::createStub(VersionControl::class);
         $vcs->method('getLocalModifications')->willReturn(['M a', 'M b']);
@@ -63,7 +66,8 @@ final class VersionControlActionTest extends TestCase
         }
     }
 
-    public function testCommitSavesModifiedAndFilteredFiles(): void
+    #[Test]
+    public function commitSavesModifiedAndFilteredFiles(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('saveWorkingCopy')->with('Release 1.1.0', ['a.txt', 'CHANGELOG']);
@@ -76,7 +80,8 @@ final class VersionControlActionTest extends TestCase
         (new CommitAction('Release %version%', ['CHANGELOG']))->execute($context, (new TestConsole())->console);
     }
 
-    public function testCommitDefaultMessage(): void
+    #[Test]
+    public function commitDefaultMessage(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('saveWorkingCopy')->with('Release version 1.1.0', ['x']);
@@ -88,7 +93,8 @@ final class VersionControlActionTest extends TestCase
         (new CommitAction())->execute($context, (new TestConsole())->console);
     }
 
-    public function testCommitWithoutFiles(): void
+    #[Test]
+    public function commitWithoutFiles(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::never())->method('saveWorkingCopy');
@@ -99,7 +105,8 @@ final class VersionControlActionTest extends TestCase
         self::assertStringContainsString('No modification found, aborting commit', $console->fetch());
     }
 
-    public function testCommitDryRun(): void
+    #[Test]
+    public function commitDryRun(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::never())->method('saveWorkingCopy');
@@ -113,7 +120,8 @@ final class VersionControlActionTest extends TestCase
         self::assertStringContainsString('Skipping VCS commit', $console->fetch());
     }
 
-    public function testCommitRequiresNextVersion(): void
+    #[Test]
+    public function commitRequiresNextVersion(): void
     {
         $context = ContextFactory::create();
         $context->addModifiedFile('x');
@@ -123,7 +131,8 @@ final class VersionControlActionTest extends TestCase
         (new CommitAction())->execute($context, (new TestConsole())->console);
     }
 
-    public function testCurrentVersionIsPrinted(): void
+    #[Test]
+    public function currentVersionIsPrinted(): void
     {
         $context = ContextFactory::create();
         $context = $context->withCurrentVersion('1.2.3');
@@ -134,7 +143,8 @@ final class VersionControlActionTest extends TestCase
         self::assertSame("1.2.3\n", $console->fetch());
     }
 
-    public function testLastChangesPrintsModifications(): void
+    #[Test]
+    public function lastChangesPrintsModifications(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('getAllModificationsSince')->with('v1.0.0')->willReturn(['abc one', 'def two']);
@@ -146,7 +156,8 @@ final class VersionControlActionTest extends TestCase
         self::assertSame("abc one\ndef two\n", $console->fetch());
     }
 
-    public function testLastChangesWarnsOnFailure(): void
+    #[Test]
+    public function lastChangesWarnsOnFailure(): void
     {
         $persister = self::createStub(Persister::class);
         $persister->method('getCurrentVersionTag')->willThrowException(new NoReleaseFoundException('nothing'));
@@ -158,7 +169,8 @@ final class VersionControlActionTest extends TestCase
         self::assertSame("No modification found: nothing\n", $console->fetch());
     }
 
-    public function testTagCreatesTag(): void
+    #[Test]
+    public function tagCreatesTag(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('createTag')->with('v1.1.0');
@@ -168,7 +180,8 @@ final class VersionControlActionTest extends TestCase
         (new TagAction())->execute($context, (new TestConsole())->console);
     }
 
-    public function testTagDryRun(): void
+    #[Test]
+    public function tagDryRun(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::never())->method('createTag');
@@ -182,14 +195,16 @@ final class VersionControlActionTest extends TestCase
         self::assertStringContainsString('Skipping tagging. Next text would be 1.1.0', $console->fetch());
     }
 
-    public function testTagRequiresNextVersion(): void
+    #[Test]
+    public function tagRequiresNextVersion(): void
     {
         $this->expectException(CommandOrderException::class);
 
         (new TagAction())->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testPublishInteractionRequests(): void
+    #[Test]
+    public function publishInteractionRequests(): void
     {
         self::assertSame(['auto-publish'], $this->names((new PublishAction())->getInteractionRequest()));
         self::assertSame([], (new PublishAction(askConfirmation: false))->getInteractionRequest());
@@ -202,7 +217,8 @@ final class VersionControlActionTest extends TestCase
         self::assertSame('origin', $requests[1]->getOption('default'));
     }
 
-    public function testPublishWithoutConfirmation(): void
+    #[Test]
+    public function publishWithoutConfirmation(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('publishChanges')->with('upstream');
@@ -212,7 +228,8 @@ final class VersionControlActionTest extends TestCase
         (new PublishAction('upstream', false))->execute($context, (new TestConsole())->console);
     }
 
-    public function testPublishRemoteFromInteraction(): void
+    #[Test]
+    public function publishRemoteFromInteraction(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('publishChanges')->with('asked');
@@ -224,7 +241,8 @@ final class VersionControlActionTest extends TestCase
         $action->execute($context, (new TestConsole())->console);
     }
 
-    public function testPublishConfirmedInteractively(): void
+    #[Test]
+    public function publishConfirmedInteractively(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('publishChanges')->with(null);
@@ -236,7 +254,8 @@ final class VersionControlActionTest extends TestCase
         self::assertSame('y', $context->getInformationCollection()->getValue('auto-publish'));
     }
 
-    public function testPublishDeclinedInteractively(): void
+    #[Test]
+    public function publishDeclinedInteractively(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::never())->method('publishChanges');
@@ -251,7 +270,8 @@ final class VersionControlActionTest extends TestCase
         self::assertSame('n', $context->getInformationCollection()->getValue('auto-publish'));
     }
 
-    public function testPublishUsesPreselectedAnswer(): void
+    #[Test]
+    public function publishUsesPreselectedAnswer(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('publishChanges');
@@ -262,7 +282,8 @@ final class VersionControlActionTest extends TestCase
         $action->execute($context, (new TestConsole())->console);
     }
 
-    public function testPublishDryRun(): void
+    #[Test]
+    public function publishDryRun(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::never())->method('publishChanges');
@@ -275,7 +296,8 @@ final class VersionControlActionTest extends TestCase
         self::assertStringContainsString('Skipping VCS publish', $console->fetch());
     }
 
-    public function testPublishRequiresNextVersion(): void
+    #[Test]
+    public function publishRequiresNextVersion(): void
     {
         $this->expectException(CommandOrderException::class);
 

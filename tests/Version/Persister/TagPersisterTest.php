@@ -19,6 +19,7 @@ use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Version\Persister\TagPersister;
 use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(TagPersister::class)]
@@ -26,21 +27,24 @@ final class TagPersisterTest extends TestCase
 {
     private const SEMVER = '(?:(\d+\.\d+\.\d+)(?:(-)([a-zA-Z]+)(\d+)?)?)';
 
-    public function testCurrentVersionIsHighestTag(): void
+    #[Test]
+    public function currentVersionIsHighestTag(): void
     {
         $context = $this->context(['1.0.0', '1.10.0', '1.2.0', 'garbage']);
 
         self::assertSame('1.10.0', (new TagPersister(self::SEMVER, null, false))->getCurrentVersion($context));
     }
 
-    public function testRegexFallsBackToContext(): void
+    #[Test]
+    public function regexFallsBackToContext(): void
     {
         $context = $this->context(['1.0.0', '1.1.0']);
 
         self::assertSame('1.1.0', (new TagPersister(versionedBranch: false))->getCurrentVersion($context));
     }
 
-    public function testMissingRegex(): void
+    #[Test]
+    public function missingRegex(): void
     {
         $context = $this->context(['1.0.0'], regex: null);
 
@@ -49,7 +53,8 @@ final class TagPersisterTest extends TestCase
         (new TagPersister(versionedBranch: false))->getCurrentVersion($context);
     }
 
-    public function testNoMatchingTags(): void
+    #[Test]
+    public function noMatchingTags(): void
     {
         $this->expectException(NoReleaseFoundException::class);
         $this->expectExceptionMessage('No tag matching the regex [v'.self::SEMVER.']');
@@ -57,7 +62,8 @@ final class TagPersisterTest extends TestCase
         (new TagPersister(self::SEMVER, 'v', false))->getCurrentVersion($this->context(['1.0.0']));
     }
 
-    public function testPrefix(): void
+    #[Test]
+    public function prefix(): void
     {
         $persister = new TagPersister(self::SEMVER, 'v', false);
         $context   = $this->context(['1.0.0', 'v1.1.0', 'v1.2.0', 'x1.9.0']);
@@ -67,7 +73,8 @@ final class TagPersisterTest extends TestCase
         self::assertSame('v3.0.0', $persister->getTagFromVersion('3.0.0', $context));
     }
 
-    public function testBranchNamePlaceholder(): void
+    #[Test]
+    public function branchNamePlaceholder(): void
     {
         $persister = new TagPersister(self::SEMVER, '{branch-name}-', false);
         $context   = $this->context(['main-1.0.0', 'other-2.0.0'], 'main');
@@ -76,14 +83,16 @@ final class TagPersisterTest extends TestCase
         self::assertSame('main-1.1.0', $persister->getTagFromVersion('1.1.0', $context));
     }
 
-    public function testDatePlaceholder(): void
+    #[Test]
+    public function datePlaceholder(): void
     {
         $persister = new TagPersister(self::SEMVER, '{date}-', false);
 
         self::assertSame(date('Y-m-d').'-1.0.0', $persister->getTagFromVersion('1.0.0', $this->context([])));
     }
 
-    public function testUnknownPlaceholder(): void
+    #[Test]
+    public function unknownPlaceholder(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('There is no rules to process the prefix placeholder [unknown]');
@@ -91,7 +100,8 @@ final class TagPersisterTest extends TestCase
         (new TagPersister(self::SEMVER, '{unknown}', false))->getTagFromVersion('1.0.0', $this->context([]));
     }
 
-    public function testVersionedBranchRestrictsVersions(): void
+    #[Test]
+    public function versionedBranchRestrictsVersions(): void
     {
         $persister = new TagPersister(self::SEMVER);
         $context   = $this->context(['1.0.0', '1.2.0', '2.0.0', '2.1.0'], '1.2');
@@ -99,7 +109,8 @@ final class TagPersisterTest extends TestCase
         self::assertSame('1.2.0', $persister->getCurrentVersion($context));
     }
 
-    public function testVersionedBranchFallsBackToAllVersions(): void
+    #[Test]
+    public function versionedBranchFallsBackToAllVersions(): void
     {
         $persister = new TagPersister(self::SEMVER);
         $context   = $this->context(['1.0.0', '2.0.0'], '9.9');
@@ -107,7 +118,8 @@ final class TagPersisterTest extends TestCase
         self::assertSame('2.0.0', $persister->getCurrentVersion($context));
     }
 
-    public function testVersionedBranchWithoutOwnVersionsIgnoresNewerVersions(): void
+    #[Test]
+    public function versionedBranchWithoutOwnVersionsIgnoresNewerVersions(): void
     {
         $persister = new TagPersister(self::SEMVER);
         $context   = $this->context(['0.3.0', '0.3.1', '1.2.0'], '0.4.x');
@@ -115,7 +127,8 @@ final class TagPersisterTest extends TestCase
         self::assertSame('0.3.1', $persister->getCurrentVersion($context));
     }
 
-    public function testVersionedBranchWithOnlyNewerVersionsHasNoRelease(): void
+    #[Test]
+    public function versionedBranchWithOnlyNewerVersionsHasNoRelease(): void
     {
         $persister = new TagPersister(self::SEMVER);
         $context   = $this->context(['1.2.0'], '0.4.x');
@@ -126,7 +139,8 @@ final class TagPersisterTest extends TestCase
         $persister->getCurrentVersion($context);
     }
 
-    public function testVersionedBranchMatchesWholeVersionParts(): void
+    #[Test]
+    public function versionedBranchMatchesWholeVersionParts(): void
     {
         $persister = new TagPersister(self::SEMVER);
         $context   = $this->context(['1.5.0', '10.0.0'], '1');
@@ -134,7 +148,8 @@ final class TagPersisterTest extends TestCase
         self::assertSame('1.5.0', $persister->getCurrentVersion($context));
     }
 
-    public function testVersionedBranchWithSuffix(): void
+    #[Test]
+    public function versionedBranchWithSuffix(): void
     {
         $persister = new TagPersister(self::SEMVER);
         $context   = $this->context(['1.2.0', '1.2.1', '1.3.0'], '1.2-hotfix');
@@ -142,7 +157,8 @@ final class TagPersisterTest extends TestCase
         self::assertSame('1.2.1', $persister->getCurrentVersion($context));
     }
 
-    public function testVersionedBranchIsIgnoredWithoutBranch(): void
+    #[Test]
+    public function versionedBranchIsIgnoredWithoutBranch(): void
     {
         $persister = new TagPersister(self::SEMVER);
         $context   = $this->context(['1.0.0', '2.0.0'], '');
@@ -150,7 +166,8 @@ final class TagPersisterTest extends TestCase
         self::assertSame('2.0.0', $persister->getCurrentVersion($context));
     }
 
-    public function testVersionedBranchWithMajorOnlyBranch(): void
+    #[Test]
+    public function versionedBranchWithMajorOnlyBranch(): void
     {
         $persister = new TagPersister(self::SEMVER);
         $context   = $this->context(['1.0.0', '2.0.0', '2.5.0'], '2.x');
@@ -158,7 +175,8 @@ final class TagPersisterTest extends TestCase
         self::assertSame('2.5.0', $persister->getCurrentVersion($context));
     }
 
-    public function testSaveCreatesTag(): void
+    #[Test]
+    public function saveCreatesTag(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('createTag')->with('v1.1.0');

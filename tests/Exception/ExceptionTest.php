@@ -17,6 +17,7 @@ use Nucleos\Relazy\Exception\ConfigException;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Exception\RelazyException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(CommandOrderException::class)]
@@ -26,21 +27,24 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(RelazyException::class)]
 final class ExceptionTest extends TestCase
 {
-    public function testCommandOrderException(): void
+    #[Test]
+    public function commandOrderException(): void
     {
         $exception = CommandOrderException::forField('next version');
 
         self::assertSame('The next version is not set. Maybe you have an action ordering issue.', $exception->getMessage());
     }
 
-    public function testConfigExceptionPrefixesMessage(): void
+    #[Test]
+    public function configExceptionPrefixesMessage(): void
     {
         $exception = new ConfigException('broken');
 
         self::assertSame('Config error: broken', $exception->getMessage());
     }
 
-    public function testNoReleaseFoundException(): void
+    #[Test]
+    public function noReleaseFoundException(): void
     {
         self::assertSame('none', (new NoReleaseFoundException('none'))->getMessage());
     }

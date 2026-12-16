@@ -16,33 +16,38 @@ use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionType;
 use Nucleos\Relazy\Interaction\InteractiveQuestion;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(InteractiveQuestion::class)]
 final class InteractiveQuestionTest extends TestCase
 {
-    public function testFormattedTextForText(): void
+    #[Test]
+    public function formattedTextForText(): void
     {
         $question = $this->question(InteractionType::TEXT, ['description' => 'The Name']);
 
         self::assertSame('Please provide the name: ', $question->getFormattedText());
     }
 
-    public function testFormattedTextForConfirmation(): void
+    #[Test]
+    public function formattedTextForConfirmation(): void
     {
         $question = $this->question(InteractionType::CONFIRMATION, ['description' => 'This is Fine']);
 
         self::assertSame('Please confirm that this is fine (default: <info>false</info>): ', $question->getFormattedText());
     }
 
-    public function testFormattedTextWithDefault(): void
+    #[Test]
+    public function formattedTextWithDefault(): void
     {
         $question = $this->question(InteractionType::TEXT, ['description' => 'Name', 'default' => 'abc']);
 
         self::assertSame('Please provide name (default: <info>abc</info>): ', $question->getFormattedText());
     }
 
-    public function testFormattedTextForChoices(): void
+    #[Test]
+    public function formattedTextForChoices(): void
     {
         $question = $this->question(InteractionType::CHOICE, [
             'description'       => 'Type',
@@ -57,21 +62,24 @@ final class InteractiveQuestionTest extends TestCase
         );
     }
 
-    public function testFormatChoicesWithoutShortcuts(): void
+    #[Test]
+    public function formatChoicesWithoutShortcuts(): void
     {
         $text = $this->question(InteractionType::CHOICE)->formatChoices(['a', 'b'], []);
 
         self::assertSame('    a'.PHP_EOL."    b\nYour choice", $text);
     }
 
-    public function testDefaults(): void
+    #[Test]
+    public function defaults(): void
     {
         self::assertFalse($this->question(InteractionType::TEXT)->hasDefault());
         self::assertTrue($this->question(InteractionType::TEXT, ['default' => 'x'])->hasDefault());
         self::assertSame('x', $this->question(InteractionType::TEXT, ['default' => 'x'])->getDefault());
     }
 
-    public function testDefaultIsTranslatedToShortcut(): void
+    #[Test]
+    public function defaultIsTranslatedToShortcut(): void
     {
         $question = $this->question(InteractionType::CHOICE, [
             'choices'           => ['a', 'b'],
@@ -82,7 +90,8 @@ final class InteractiveQuestionTest extends TestCase
         self::assertSame('y', $question->getDefault());
     }
 
-    public function testDefaultWithoutMatchingShortcut(): void
+    #[Test]
+    public function defaultWithoutMatchingShortcut(): void
     {
         $question = $this->question(InteractionType::CHOICE, [
             'choices'           => ['a', 'b'],
@@ -93,20 +102,23 @@ final class InteractiveQuestionTest extends TestCase
         self::assertSame('b', $question->getDefault());
     }
 
-    public function testBooleanDefaultIsPrinted(): void
+    #[Test]
+    public function booleanDefaultIsPrinted(): void
     {
         $question = $this->question(InteractionType::YES_NO, ['description' => 'x', 'default' => true]);
 
         self::assertStringContainsString('<info>true</info>', $question->getFormattedText());
     }
 
-    public function testHiddenAnswer(): void
+    #[Test]
+    public function hiddenAnswer(): void
     {
         self::assertFalse($this->question(InteractionType::TEXT)->isHiddenAnswer());
         self::assertTrue($this->question(InteractionType::TEXT, ['hidden_answer' => true])->isHiddenAnswer());
     }
 
-    public function testValidateResolvesShortcuts(): void
+    #[Test]
+    public function validateResolvesShortcuts(): void
     {
         $question = $this->question(InteractionType::CHOICE, [
             'choices'           => ['major', 'minor'],
@@ -117,7 +129,8 @@ final class InteractiveQuestionTest extends TestCase
         self::assertSame('major', ($question->getValidator())('m'));
     }
 
-    public function testValidateRejectsUnknownShortcut(): void
+    #[Test]
+    public function validateRejectsUnknownShortcut(): void
     {
         $question = $this->question(InteractionType::CHOICE, [
             'choices'           => ['major', 'minor'],
@@ -130,7 +143,8 @@ final class InteractiveQuestionTest extends TestCase
         $question->validate('x');
     }
 
-    public function testValidateWithoutShortcutsDelegates(): void
+    #[Test]
+    public function validateWithoutShortcutsDelegates(): void
     {
         $question = $this->question(InteractionType::TEXT);
 

@@ -16,6 +16,7 @@ use Nucleos\Relazy\Command\ReleaseCommand;
 use Nucleos\Relazy\Tests\Support\CommandFactory;
 use Nucleos\Relazy\Tests\Support\ProjectFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -35,7 +36,8 @@ final class ReleaseCommandTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testOptionsAreRegistered(): void
+    #[Test]
+    public function optionsAreRegistered(): void
     {
         $definition = (new ReleaseCommand())->getDefinition();
 
@@ -44,14 +46,16 @@ final class ReleaseCommandTest extends TestCase
         self::assertTrue($definition->hasOption('confirm-first'));
     }
 
-    public function testNoFirstReleaseOptionWhenTagExists(): void
+    #[Test]
+    public function noFirstReleaseOptionWhenTagExists(): void
     {
         $this->git('tag 1.0.0');
 
         self::assertFalse((new ReleaseCommand())->getDefinition()->hasOption('confirm-first'));
     }
 
-    public function testReleaseWithOptions(): void
+    #[Test]
+    public function releaseWithOptions(): void
     {
         $this->git('tag 1.0.0');
 
@@ -79,7 +83,8 @@ final class ReleaseCommandTest extends TestCase
         self::assertContains('1.1.0', explode("\n", $this->git('tag')));
     }
 
-    public function testDryRunDoesNotCreateTag(): void
+    #[Test]
+    public function dryRunDoesNotCreateTag(): void
     {
         $this->git('tag 1.0.0');
 
@@ -90,7 +95,8 @@ final class ReleaseCommandTest extends TestCase
         self::assertSame("1.0.0\n", $this->git('tag'));
     }
 
-    public function testInteractiveQuestionAnswer(): void
+    #[Test]
+    public function interactiveQuestionAnswer(): void
     {
         $this->git('tag 1.0.0');
 
@@ -102,7 +108,8 @@ final class ReleaseCommandTest extends TestCase
         self::assertContains('2.0.0', explode("\n", $this->git('tag')));
     }
 
-    public function testInteractiveDefaultAnswer(): void
+    #[Test]
+    public function interactiveDefaultAnswer(): void
     {
         $this->git('tag 1.0.0');
 
@@ -113,7 +120,8 @@ final class ReleaseCommandTest extends TestCase
         self::assertContains('1.0.1', explode("\n", $this->git('tag')));
     }
 
-    public function testFirstRelease(): void
+    #[Test]
+    public function firstRelease(): void
     {
         $tester = new CommandTester(CommandFactory::attach(new ReleaseCommand()));
 
@@ -121,7 +129,8 @@ final class ReleaseCommandTest extends TestCase
         self::assertContains('0.1.0', explode("\n", $this->git('tag')));
     }
 
-    public function testFirstReleaseAsksForConfirmation(): void
+    #[Test]
+    public function firstReleaseAsksForConfirmation(): void
     {
         $tester = new CommandTester(CommandFactory::attach(new ReleaseCommand()));
         $tester->setInputs(['y', 'p']);
@@ -131,7 +140,8 @@ final class ReleaseCommandTest extends TestCase
         self::assertContains('0.0.1', explode("\n", $this->git('tag')));
     }
 
-    public function testInvalidTypeOption(): void
+    #[Test]
+    public function invalidTypeOption(): void
     {
         $this->git('tag 1.0.0');
 
@@ -140,7 +150,8 @@ final class ReleaseCommandTest extends TestCase
         (new CommandTester(CommandFactory::attach(new ReleaseCommand())))->execute(['--type' => 'bogus'], ['interactive' => false]);
     }
 
-    public function testWithoutActions(): void
+    #[Test]
+    public function withoutActions(): void
     {
         $this->createProjectConfig(<<<'PHP'
 use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
@@ -165,7 +176,8 @@ PHP);
         self::assertContains('1.0.1', explode("\n", $this->git('tag')));
     }
 
-    public function testNonInteractiveReleaseWithoutOptionalComment(): void
+    #[Test]
+    public function nonInteractiveReleaseWithoutOptionalComment(): void
     {
         $this->createProjectConfig(<<<'PHP'
 use Nucleos\Relazy\Action\Changelog\UpdateAction;

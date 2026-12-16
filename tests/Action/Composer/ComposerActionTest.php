@@ -25,6 +25,7 @@ use Nucleos\Relazy\Tests\Support\TempDirectory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AbstractAction::class)]
@@ -49,7 +50,8 @@ final class ComposerActionTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testValidateAndOutdatedRunComposerSubCommand(): void
+    #[Test]
+    public function validateAndOutdatedRunComposerSubCommand(): void
     {
         foreach ([[new ValidateAction('echo'), 'echo validate'], [new OutdatedAction('echo'), 'echo outdated']] as [$action, $expected]) {
             $console = new TestConsole();
@@ -59,7 +61,8 @@ final class ComposerActionTest extends TestCase
         }
     }
 
-    public function testFailingComposerCommand(): void
+    #[Test]
+    public function failingComposerCommand(): void
     {
         $this->expectException(CommandException::class);
         $this->expectExceptionMessage('composer validate failed');
@@ -67,7 +70,8 @@ final class ComposerActionTest extends TestCase
         (new ValidateAction('false'))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testMissingComposerFile(): void
+    #[Test]
+    public function missingComposerFile(): void
     {
         $this->expectException(CommandException::class);
         $this->expectExceptionMessage('The composer.json file could not be loaded');
@@ -75,7 +79,8 @@ final class ComposerActionTest extends TestCase
         (new StabilityCheckAction())->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testUnreadableComposerFile(): void
+    #[Test]
+    public function unreadableComposerFile(): void
     {
         if (0 === posix_geteuid()) {
             self::markTestSkipped('root can read everything');
@@ -94,7 +99,8 @@ final class ComposerActionTest extends TestCase
         }
     }
 
-    public function testInvalidJson(): void
+    #[Test]
+    public function invalidJson(): void
     {
         file_put_contents('composer.json', '{broken');
 
@@ -103,7 +109,8 @@ final class ComposerActionTest extends TestCase
         (new StabilityCheckAction())->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testStabilityDefaultsToStable(): void
+    #[Test]
+    public function stabilityDefaultsToStable(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -113,7 +120,8 @@ final class ComposerActionTest extends TestCase
         (new StabilityCheckAction())->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testStabilityMismatch(): void
+    #[Test]
+    public function stabilityMismatch(): void
     {
         file_put_contents('composer.json', '{"minimum-stability": "dev"}');
 
@@ -123,7 +131,8 @@ final class ComposerActionTest extends TestCase
         (new StabilityCheckAction())->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testStabilityMissingButRequired(): void
+    #[Test]
+    public function stabilityMissingButRequired(): void
     {
         file_put_contents('composer.json', '{}');
 
@@ -133,7 +142,8 @@ final class ComposerActionTest extends TestCase
         (new StabilityCheckAction('dev'))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testCustomStability(): void
+    #[Test]
+    public function customStability(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -141,7 +151,8 @@ final class ComposerActionTest extends TestCase
         (new StabilityCheckAction('dev'))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testDependencyStabilityAcceptsStableVersions(): void
+    #[Test]
+    public function dependencyStabilityAcceptsStableVersions(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -149,7 +160,8 @@ final class ComposerActionTest extends TestCase
         (new DependencyStabilityCheckAction())->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testDependencyStabilityWithoutSections(): void
+    #[Test]
+    public function dependencyStabilityWithoutSections(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -158,7 +170,8 @@ final class ComposerActionTest extends TestCase
     }
 
     #[DataProvider('provideDependencyStabilityRejectsDevVersionsCases')]
-    public function testDependencyStabilityRejectsDevVersions(string $version): void
+    #[Test]
+    public function dependencyStabilityRejectsDevVersions(string $version): void
     {
         file_put_contents('composer.json', json_encode(['require' => ['a/a' => $version]], JSON_THROW_ON_ERROR));
 
@@ -178,7 +191,8 @@ final class ComposerActionTest extends TestCase
         yield '@dev suffix' => ['^1.0@dev'];
     }
 
-    public function testDependencyStabilityChecksDevSection(): void
+    #[Test]
+    public function dependencyStabilityChecksDevSection(): void
     {
         file_put_contents('composer.json', '{"require-dev": {"a/a": "dev-main"}}');
 
@@ -187,7 +201,8 @@ final class ComposerActionTest extends TestCase
         (new DependencyStabilityCheckAction())->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testDependencyStabilityGlobalAllowList(): void
+    #[Test]
+    public function dependencyStabilityGlobalAllowList(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -195,7 +210,8 @@ final class ComposerActionTest extends TestCase
         (new DependencyStabilityCheckAction([['a/a']]))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testDependencyStabilitySectionAllowList(): void
+    #[Test]
+    public function dependencyStabilitySectionAllowList(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -203,7 +219,8 @@ final class ComposerActionTest extends TestCase
         (new DependencyStabilityCheckAction([['a/a', 'require'], ['b/b', 'require-dev']]))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testDependencyStabilitySectionAllowListDoesNotLeak(): void
+    #[Test]
+    public function dependencyStabilitySectionAllowListDoesNotLeak(): void
     {
         file_put_contents('composer.json', '{"require-dev": {"a/a": "dev-main"}}');
 
@@ -212,7 +229,8 @@ final class ComposerActionTest extends TestCase
         (new DependencyStabilityCheckAction([['a/a', 'require']]))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testDependencyStabilityInvalidAllowListSection(): void
+    #[Test]
+    public function dependencyStabilityInvalidAllowListSection(): void
     {
         $this->expectException(CommandException::class);
         $this->expectExceptionMessage('configuration error: autoload is no valid composer dependency section');
@@ -220,7 +238,8 @@ final class ComposerActionTest extends TestCase
         new DependencyStabilityCheckAction([['a/a', 'autoload']]);
     }
 
-    public function testDependencyStabilityIgnoredSection(): void
+    #[Test]
+    public function dependencyStabilityIgnoredSection(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -228,7 +247,8 @@ final class ComposerActionTest extends TestCase
         (new DependencyStabilityCheckAction(null, ['require-dev']))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testUpdateVersion(): void
+    #[Test]
+    public function updateVersion(): void
     {
         file_put_contents('composer.json', "{\n    \"name\": \"a/b\",\n    \"version\": \"1.0.0\",\n    \"require\": {}\n}\n");
         $context = ContextFactory::create(null, $this->tempDir);
@@ -240,7 +260,8 @@ final class ComposerActionTest extends TestCase
         self::assertSame([$this->tempDir.'/composer.json'], $context->getModifiedFiles());
     }
 
-    public function testUpdateVersionInDryRun(): void
+    #[Test]
+    public function updateVersionInDryRun(): void
     {
         file_put_contents('composer.json', '{"version": "1.0.0",}');
         $context = ContextFactory::create(null, $this->tempDir);

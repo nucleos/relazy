@@ -20,6 +20,7 @@ use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Tests\Support\TempDirectory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(FilesUpdateAction::class)]
@@ -38,7 +39,8 @@ final class FilesUpdateActionTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testNeedsAtLeastOneFile(): void
+    #[Test]
+    public function needsAtLeastOneFile(): void
     {
         $this->expectException(ConfigException::class);
         $this->expectExceptionMessage('Config error: You must specify at least one file');
@@ -46,14 +48,16 @@ final class FilesUpdateActionTest extends TestCase
         new FilesUpdateAction([]);
     }
 
-    public function testRequiresVersions(): void
+    #[Test]
+    public function requiresVersions(): void
     {
         $this->expectException(CommandOrderException::class);
 
         (new FilesUpdateAction(['a.txt' => '%version%']))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testRequiresNextVersion(): void
+    #[Test]
+    public function requiresNextVersion(): void
     {
         $context = ContextFactory::create();
         $context = $context->withCurrentVersion('1.0.0');
@@ -63,7 +67,8 @@ final class FilesUpdateActionTest extends TestCase
         (new FilesUpdateAction(['a.txt' => '%version%']))->execute($context, (new TestConsole())->console);
     }
 
-    public function testReplacesVersionInFile(): void
+    #[Test]
+    public function replacesVersionInFile(): void
     {
         file_put_contents('version.txt', 'Version: 1.0.0');
         $context = $this->context('1.0.0', '1.1.0');
@@ -76,7 +81,8 @@ final class FilesUpdateActionTest extends TestCase
         self::assertSame(['version.txt'], $context->getModifiedFiles());
     }
 
-    public function testReplacesWithoutPattern(): void
+    #[Test]
+    public function replacesWithoutPattern(): void
     {
         file_put_contents('version.txt', 'v1.0.0 and 1.0.0');
 
@@ -87,7 +93,8 @@ final class FilesUpdateActionTest extends TestCase
         self::assertSame('v2.0.0 and 2.0.0', file_get_contents('version.txt'));
     }
 
-    public function testResolvesFileRelativeToProjectRoot(): void
+    #[Test]
+    public function resolvesFileRelativeToProjectRoot(): void
     {
         mkdir('sub');
         file_put_contents('sub/file.txt', '1.0.0');
@@ -103,7 +110,8 @@ final class FilesUpdateActionTest extends TestCase
         self::assertSame([$this->tempDir.'/sub/file.txt'], $context->getModifiedFiles());
     }
 
-    public function testMissingFile(): void
+    #[Test]
+    public function missingFile(): void
     {
         $this->expectException(CommandException::class);
         $this->expectExceptionMessage('File missing.txt does not exist');
@@ -111,7 +119,8 @@ final class FilesUpdateActionTest extends TestCase
         (new FilesUpdateAction(['missing.txt' => null]))->execute($this->context('1.0.0', '1.0.1'), (new TestConsole())->console);
     }
 
-    public function testFileWithoutCurrentVersion(): void
+    #[Test]
+    public function fileWithoutCurrentVersion(): void
     {
         file_put_contents('version.txt', 'nothing here');
 
@@ -127,7 +136,8 @@ final class FilesUpdateActionTest extends TestCase
         }
     }
 
-    public function testPatternNotMatching(): void
+    #[Test]
+    public function patternNotMatching(): void
     {
         file_put_contents('version.txt', 'Version: 1.0.0');
 
@@ -143,7 +153,8 @@ final class FilesUpdateActionTest extends TestCase
         }
     }
 
-    public function testDryRunLeavesFileUntouched(): void
+    #[Test]
+    public function dryRunLeavesFileUntouched(): void
     {
         file_put_contents('version.txt', '1.0.0');
         $context = $this->context('1.0.0', '1.0.1');

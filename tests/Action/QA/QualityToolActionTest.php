@@ -21,6 +21,7 @@ use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 
@@ -35,7 +36,8 @@ final class QualityToolActionTest extends TestCase
      * @param class-string<AbstractQualityToolAction> $class
      */
     #[DataProvider('provideFailureMessageCases')]
-    public function testFailureMessage(string $class, string $message): void
+    #[Test]
+    public function failureMessage(string $class, string $message): void
     {
         $action = new $class('false', '', null);
 
@@ -63,7 +65,8 @@ final class QualityToolActionTest extends TestCase
      * @param class-string<AbstractQualityToolAction> $class
      */
     #[DataProvider('provideSuccessfulRunCases')]
-    public function testSuccessfulRun(string $class): void
+    #[Test]
+    public function successfulRun(string $class): void
     {
         $console = new TestConsole();
 
@@ -82,28 +85,32 @@ final class QualityToolActionTest extends TestCase
         }
     }
 
-    public function testCustomExitCode(): void
+    #[Test]
+    public function customExitCode(): void
     {
         $this->expectNotToPerformAssertions();
 
         (new PhpunitAction('sh -c "exit 2"', '', 2))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testUnexpectedExitCodeFails(): void
+    #[Test]
+    public function unexpectedExitCodeFails(): void
     {
         $this->expectException(CommandException::class);
 
         (new PhpunitAction('sh -c "exit 2"', '', 0))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testTimeout(): void
+    #[Test]
+    public function timeout(): void
     {
         $this->expectException(ProcessTimedOutException::class);
 
         (new PhpunitAction('sleep', '5', null, 1))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testPhpCsFixerAppendsDryRunFlag(): void
+    #[Test]
+    public function phpCsFixerAppendsDryRunFlag(): void
     {
         $context = ContextFactory::create();
         $context->setDryRun(true);

@@ -14,13 +14,15 @@ namespace Nucleos\Relazy\Tests\Functional;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
 use Nucleos\Relazy\Version\Generator\SimpleGenerator;
 use Nucleos\Relazy\Version\Persister\ChangelogPersister;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Release workflow variants: version sources, generators and suggestions.
  */
 final class ReleaseWorkflowTest extends FunctionalTestCase
 {
-    public function testChangelogCanBeUsedAsVersionSource(): void
+    #[Test]
+    public function changelogCanBeUsedAsVersionSource(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit());
         $this->writeConfig($repository, 'patch', persister: self::create(ChangelogPersister::class, location: 'CHANGELOG'));
@@ -33,7 +35,8 @@ final class ReleaseWorkflowTest extends FunctionalTestCase
         self::assertSame('0.0.2', trim($this->runCommand('current', ['raw' => true])->getDisplay()));
     }
 
-    public function testNumericVersions(): void
+    #[Test]
+    public function numericVersions(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->commit()->tag('1')->tag('2')->tag('10')->commit());
@@ -44,7 +47,8 @@ final class ReleaseWorkflowTest extends FunctionalTestCase
         self::assertContains('11', $repository->tags());
     }
 
-    public function testCurrentSuggestsNextVersion(): void
+    #[Test]
+    public function currentSuggestsNextVersion(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.4.0')->commit());
         $this->writeConfig($repository, 'minor');
@@ -55,7 +59,8 @@ final class ReleaseWorkflowTest extends FunctionalTestCase
         self::assertStringContainsString('Suggested next release is: 1.5.0', $tester->getDisplay());
     }
 
-    public function testCurrentWithoutFixedTypeDoesNotSuggest(): void
+    #[Test]
+    public function currentWithoutFixedTypeDoesNotSuggest(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.4.0')->commit());
         $this->writeConfig($repository, generator: self::create(SemanticGenerator::class));

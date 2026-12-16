@@ -17,6 +17,7 @@ use Nucleos\Relazy\Interaction\InteractionCollector;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionType;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputDefinition;
@@ -25,7 +26,8 @@ use Symfony\Component\Console\Input\InputOption;
 #[CoversClass(InteractionCollector::class)]
 final class InteractionCollectorTest extends TestCase
 {
-    public function testRegisterRequestKeepsFirstRegistration(): void
+    #[Test]
+    public function registerRequestKeepsFirstRegistration(): void
     {
         $collector = new InteractionCollector();
         $collector->registerRequest(new InteractionRequest('a', InteractionType::TEXT, ['default' => 'first']));
@@ -34,7 +36,8 @@ final class InteractionCollectorTest extends TestCase
         self::assertSame('first', $collector->getValue('a'));
     }
 
-    public function testRegisterRequests(): void
+    #[Test]
+    public function registerRequests(): void
     {
         $collector = new InteractionCollector();
         $collector->registerRequests([
@@ -47,7 +50,8 @@ final class InteractionCollectorTest extends TestCase
         self::assertCount(2, $collector->getInteractiveQuestions());
     }
 
-    public function testValues(): void
+    #[Test]
+    public function values(): void
     {
         $collector = new InteractionCollector();
         $collector->registerRequest(new InteractionRequest('a', InteractionType::TEXT));
@@ -58,13 +62,15 @@ final class InteractionCollectorTest extends TestCase
         self::assertSame('v', $collector->getValue('a', 'fallback'));
     }
 
-    public function testUnknownValueWithDefault(): void
+    #[Test]
+    public function unknownValueWithDefault(): void
     {
         self::assertSame('fallback', (new InteractionCollector())->getValue('x', 'fallback'));
         self::assertNull((new InteractionCollector())->getValue('x', null));
     }
 
-    public function testUnknownValueWithoutDefault(): void
+    #[Test]
+    public function unknownValueWithoutDefault(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('No request named x');
@@ -72,7 +78,8 @@ final class InteractionCollectorTest extends TestCase
         (new InteractionCollector())->getValue('x');
     }
 
-    public function testUnknownRequestFails(): void
+    #[Test]
+    public function unknownRequestFails(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('There is no information request named [x]');
@@ -80,14 +87,16 @@ final class InteractionCollectorTest extends TestCase
         (new InteractionCollector())->hasValue('x');
     }
 
-    public function testSetValueOnUnknownRequestFails(): void
+    #[Test]
+    public function setValueOnUnknownRequestFails(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         (new InteractionCollector())->setValue('x', 'v');
     }
 
-    public function testMissingInformation(): void
+    #[Test]
+    public function missingInformation(): void
     {
         $collector = new InteractionCollector();
         self::assertFalse($collector->hasMissingInformation());
@@ -103,7 +112,8 @@ final class InteractionCollectorTest extends TestCase
         self::assertFalse($collector->hasMissingInformation());
     }
 
-    public function testCommandOptions(): void
+    #[Test]
+    public function commandOptions(): void
     {
         $collector = new InteractionCollector();
         $collector->registerRequest(new InteractionRequest('a', InteractionType::TEXT));
@@ -115,7 +125,8 @@ final class InteractionCollectorTest extends TestCase
         self::assertSame('a', $options['a']->getName());
     }
 
-    public function testInteractiveQuestionsSkipAnsweredAndNonInteractive(): void
+    #[Test]
+    public function interactiveQuestionsSkipAnsweredAndNonInteractive(): void
     {
         $collector = new InteractionCollector();
         $collector->registerRequest(new InteractionRequest('a', InteractionType::TEXT));
@@ -126,7 +137,8 @@ final class InteractionCollectorTest extends TestCase
         self::assertSame(['a'], array_keys($collector->getInteractiveQuestions()));
     }
 
-    public function testHandleCommandInput(): void
+    #[Test]
+    public function handleCommandInput(): void
     {
         $collector = new InteractionCollector();
         $collector->registerRequest(new InteractionRequest('a', InteractionType::TEXT));

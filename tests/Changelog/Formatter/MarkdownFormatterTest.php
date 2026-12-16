@@ -15,12 +15,14 @@ use Nucleos\Relazy\Changelog\Formatter\MarkdownFormatter;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Version\ReleaseType;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(MarkdownFormatter::class)]
 final class MarkdownFormatterTest extends TestCase
 {
-    public function testMajorRelease(): void
+    #[Test]
+    public function majorRelease(): void
     {
         $lines = (new MarkdownFormatter())->updateExistingLines([], '1.0.0', ReleaseType::MAJOR, 'Title');
 
@@ -31,7 +33,8 @@ final class MarkdownFormatterTest extends TestCase
         self::assertMatchesRegularExpression('#^   \* \d{4}-\d{2}-\d{2} \d{2}:\d{2}  \*\*1\.0\.0\*\*  initial release$#', $lines[4]);
     }
 
-    public function testMinorAndPatchReleases(): void
+    #[Test]
+    public function minorAndPatchReleases(): void
     {
         $formatter = new MarkdownFormatter();
         $lines     = $formatter->updateExistingLines([], '1.0.0', ReleaseType::MAJOR, 'Title');
@@ -46,14 +49,16 @@ final class MarkdownFormatterTest extends TestCase
         self::assertSame('      * abc message', $lines[5]);
     }
 
-    public function testInvalidFormatting(): void
+    #[Test]
+    public function invalidFormatting(): void
     {
         $this->expectException(RelazyException::class);
 
         (new MarkdownFormatter())->updateExistingLines(['garbage'], '1.1.0', ReleaseType::MINOR, 'c');
     }
 
-    public function testInvalidFormattingForPatch(): void
+    #[Test]
+    public function invalidFormattingForPatch(): void
     {
         $this->expectException(RelazyException::class);
 

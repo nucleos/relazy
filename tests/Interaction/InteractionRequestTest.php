@@ -16,12 +16,14 @@ use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionType;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(InteractionRequest::class)]
 final class InteractionRequestTest extends TestCase
 {
-    public function testDefaults(): void
+    #[Test]
+    public function defaults(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT);
 
@@ -35,7 +37,8 @@ final class InteractionRequestTest extends TestCase
         self::assertFalse($request->hasValue());
     }
 
-    public function testInvalidOptions(): void
+    #[Test]
+    public function invalidOptions(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Invalid config option(s) [foo, bar]');
@@ -43,7 +46,8 @@ final class InteractionRequestTest extends TestCase
         new InteractionRequest('name', InteractionType::TEXT, ['foo' => 1, 'bar' => 2, 'description' => 'ok']);
     }
 
-    public function testConfirmationAlwaysDefaultsToFalse(): void
+    #[Test]
+    public function confirmationAlwaysDefaultsToFalse(): void
     {
         $request = new InteractionRequest('name', InteractionType::CONFIRMATION, ['default' => true]);
 
@@ -51,7 +55,8 @@ final class InteractionRequestTest extends TestCase
         self::assertFalse($request->getValue());
     }
 
-    public function testAvailabilityFlags(): void
+    #[Test]
+    public function availabilityFlags(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT, ['command_argument' => false, 'interactive' => false]);
 
@@ -59,7 +64,8 @@ final class InteractionRequestTest extends TestCase
         self::assertFalse($request->isAvailableForInteractive());
     }
 
-    public function testValueWithoutDefaultFails(): void
+    #[Test]
+    public function valueWithoutDefaultFails(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('No value [name] available');
@@ -67,7 +73,8 @@ final class InteractionRequestTest extends TestCase
         (new InteractionRequest('name', InteractionType::TEXT))->getValue();
     }
 
-    public function testDefaultValue(): void
+    #[Test]
+    public function defaultValue(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT, ['default' => 'x']);
 
@@ -75,7 +82,8 @@ final class InteractionRequestTest extends TestCase
         self::assertFalse($request->hasValue());
     }
 
-    public function testSetValueOverridesDefault(): void
+    #[Test]
+    public function setValueOverridesDefault(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT, ['default' => 'x']);
         $request->setValue('y');
@@ -84,7 +92,8 @@ final class InteractionRequestTest extends TestCase
         self::assertSame('y', $request->getValue());
     }
 
-    public function testChoiceValidation(): void
+    #[Test]
+    public function choiceValidation(): void
     {
         $request = new InteractionRequest('name', InteractionType::CHOICE, ['choices' => ['a', 'b']]);
         $request->setValue('a');
@@ -97,7 +106,8 @@ final class InteractionRequestTest extends TestCase
         $request->setValue('c');
     }
 
-    public function testChoiceValidationIsStrict(): void
+    #[Test]
+    public function choiceValidationIsStrict(): void
     {
         $request = new InteractionRequest('name', InteractionType::CHOICE, ['choices' => ['1', '2']]);
 
@@ -106,7 +116,8 @@ final class InteractionRequestTest extends TestCase
         $request->setValue(1);
     }
 
-    public function testTextValidation(): void
+    #[Test]
+    public function textValidation(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT);
         $request->setValue('text');
@@ -114,7 +125,8 @@ final class InteractionRequestTest extends TestCase
         self::assertSame('text', $request->getValue());
     }
 
-    public function testTextRejectsEmptyAndNonStrings(): void
+    #[Test]
+    public function textRejectsEmptyAndNonStrings(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT);
 
@@ -128,7 +140,8 @@ final class InteractionRequestTest extends TestCase
         }
     }
 
-    public function testOptionalTextAllowsNull(): void
+    #[Test]
+    public function optionalTextAllowsNull(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT, ['optional' => true, 'default' => 'd']);
         $request->setValue(null);
@@ -137,7 +150,8 @@ final class InteractionRequestTest extends TestCase
         self::assertNull($request->getValue());
     }
 
-    public function testOptionalTextWithoutValueAndDefaultIsNull(): void
+    #[Test]
+    public function optionalTextWithoutValueAndDefaultIsNull(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT, ['optional' => true]);
 
@@ -145,7 +159,8 @@ final class InteractionRequestTest extends TestCase
         self::assertNull($request->getValue());
     }
 
-    public function testOptionalTextStillRejectsEmptyString(): void
+    #[Test]
+    public function optionalTextStillRejectsEmptyString(): void
     {
         $request = new InteractionRequest('name', InteractionType::TEXT, ['optional' => true]);
 
@@ -154,7 +169,8 @@ final class InteractionRequestTest extends TestCase
         $request->setValue('');
     }
 
-    public function testYesNoValidation(): void
+    #[Test]
+    public function yesNoValidation(): void
     {
         $request = new InteractionRequest('name', InteractionType::YES_NO);
 
@@ -170,7 +186,8 @@ final class InteractionRequestTest extends TestCase
         $request->setValue('maybe');
     }
 
-    public function testConfirmationAcceptsAnyValue(): void
+    #[Test]
+    public function confirmationAcceptsAnyValue(): void
     {
         $request = new InteractionRequest('name', InteractionType::CONFIRMATION);
         $request->setValue(true);
@@ -178,7 +195,8 @@ final class InteractionRequestTest extends TestCase
         self::assertTrue($request->getValue());
     }
 
-    public function testConvertToCommandOption(): void
+    #[Test]
+    public function convertToCommandOption(): void
     {
         $option = (new InteractionRequest('name', InteractionType::TEXT, [
             'description'      => 'desc',
@@ -192,7 +210,8 @@ final class InteractionRequestTest extends TestCase
         self::assertNull($option->getDefault());
     }
 
-    public function testBooleanTypesBecomeFlags(): void
+    #[Test]
+    public function booleanTypesBecomeFlags(): void
     {
         foreach ([InteractionType::YES_NO, InteractionType::CONFIRMATION] as $type) {
             $option = (new InteractionRequest('name', $type))->convertToCommandOption();
@@ -202,21 +221,24 @@ final class InteractionRequestTest extends TestCase
         }
     }
 
-    public function testNonInteractiveOptionCarriesDefault(): void
+    #[Test]
+    public function nonInteractiveOptionCarriesDefault(): void
     {
         $option = (new InteractionRequest('name', InteractionType::TEXT, ['interactive' => false, 'default' => 'd']))->convertToCommandOption();
 
         self::assertSame('d', $option->getDefault());
     }
 
-    public function testInteractiveOptionHasNoDefault(): void
+    #[Test]
+    public function interactiveOptionHasNoDefault(): void
     {
         $option = (new InteractionRequest('name', InteractionType::TEXT, ['default' => 'd']))->convertToCommandOption();
 
         self::assertNull($option->getDefault());
     }
 
-    public function testCreateQuestion(): void
+    #[Test]
+    public function createQuestion(): void
     {
         self::assertSame('Please provide : ', (new InteractionRequest('name', InteractionType::TEXT))->createQuestion()->getFormattedText());
     }

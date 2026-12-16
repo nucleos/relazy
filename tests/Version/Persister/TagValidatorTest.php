@@ -13,12 +13,14 @@ namespace Nucleos\Relazy\Tests\Version\Persister;
 
 use Nucleos\Relazy\Version\Persister\TagValidator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(TagValidator::class)]
 final class TagValidatorTest extends TestCase
 {
-    public function testValidTagWithoutPrefix(): void
+    #[Test]
+    public function validTagWithoutPrefix(): void
     {
         $validator = new TagValidator('\d+\.\d+\.\d+');
 
@@ -28,7 +30,8 @@ final class TagValidatorTest extends TestCase
         self::assertFalse($validator->isValid('1.2.3x'));
     }
 
-    public function testPrefixIsRequired(): void
+    #[Test]
+    public function prefixIsRequired(): void
     {
         $validator = new TagValidator('\d+\.\d+\.\d+', 'v');
 

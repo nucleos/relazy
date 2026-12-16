@@ -17,6 +17,7 @@ use Nucleos\Relazy\Tests\Support\TempDirectory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use Phar;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(BuildPackageAction::class)]
@@ -34,7 +35,8 @@ final class BuildPackageActionTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testDryRunSkipsPharCreation(): void
+    #[Test]
+    public function dryRunSkipsPharCreation(): void
     {
         $context = ContextFactory::create(null, $this->tempDir);
         $context->setNextVersion('1.0.0');
@@ -47,7 +49,8 @@ final class BuildPackageActionTest extends TestCase
         self::assertFileDoesNotExist($this->tempDir.'/build/pkg-1.0.0.phar');
     }
 
-    public function testAbsoluteDestinationIsKept(): void
+    #[Test]
+    public function absoluteDestinationIsKept(): void
     {
         $context = ContextFactory::create(null, $this->tempDir);
         $context->setNextVersion('1.0.0');
@@ -59,7 +62,8 @@ final class BuildPackageActionTest extends TestCase
         self::assertStringContainsString('"/abs/pkg-1.0.0.phar"', $console->fetch());
     }
 
-    public function testBuildsPhar(): void
+    #[Test]
+    public function buildsPhar(): void
     {
         if ('1' === \ini_get('phar.readonly')) {
             self::markTestSkipped('phar.readonly must be disabled (php -d phar.readonly=0)');

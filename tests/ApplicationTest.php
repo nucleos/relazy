@@ -14,6 +14,7 @@ namespace Nucleos\Relazy\Tests;
 use Nucleos\Relazy\Application;
 use Nucleos\Relazy\Tests\Support\ProjectFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Application::class)]
@@ -26,7 +27,8 @@ final class ApplicationTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testApplicationRegistersCommands(): void
+    #[Test]
+    public function applicationRegistersCommands(): void
     {
         $this->createProject();
 

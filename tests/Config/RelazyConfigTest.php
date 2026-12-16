@@ -20,24 +20,28 @@ use Nucleos\Relazy\Version\Persister\TagPersister;
 use Nucleos\Relazy\VersionControl\Git;
 use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(RelazyConfig::class)]
 final class RelazyConfigTest extends TestCase
 {
-    public function testDefaultVersionControlIsNoop(): void
+    #[Test]
+    public function defaultVersionControlIsNoop(): void
     {
         self::assertInstanceOf(Noop::class, (new RelazyConfig())->getVersionControl());
     }
 
-    public function testGivenVersionControlIsUsed(): void
+    #[Test]
+    public function givenVersionControlIsUsed(): void
     {
         $git = new Git();
 
         self::assertSame($git, (new RelazyConfig($git))->getVersionControl());
     }
 
-    public function testFluentConfiguration(): void
+    #[Test]
+    public function fluentConfiguration(): void
     {
         $generator = new SemanticGenerator();
         $persister = new TagPersister();
@@ -63,7 +67,8 @@ final class RelazyConfigTest extends TestCase
         self::assertSame([$post], $config->getPostReleaseActions());
     }
 
-    public function testActionsAreEmptyByDefault(): void
+    #[Test]
+    public function actionsAreEmptyByDefault(): void
     {
         $config = new RelazyConfig();
 
@@ -72,7 +77,8 @@ final class RelazyConfigTest extends TestCase
         self::assertSame([], $config->getPostReleaseActions());
     }
 
-    public function testMissingGenerator(): void
+    #[Test]
+    public function missingGenerator(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('No generator');
@@ -80,14 +86,16 @@ final class RelazyConfigTest extends TestCase
         (new RelazyConfig())->getGenerator();
     }
 
-    public function testMissingPersister(): void
+    #[Test]
+    public function missingPersister(): void
     {
         $this->expectException(RelazyException::class);
 
         (new RelazyConfig())->getPersister();
     }
 
-    public function testMissingFormatter(): void
+    #[Test]
+    public function missingFormatter(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('No formatter');
