@@ -123,7 +123,7 @@ final class OutputConsole implements Console
 
     public function confirm(string $text): bool
     {
-        return $this->dialogHelper->ask($this->input, $this->output, new ConfirmationQuestion($text));
+        return true === $this->dialogHelper->ask($this->input, $this->output, new ConfirmationQuestion($text));
     }
 
     private function internalWrite(string $message, bool $newline): void

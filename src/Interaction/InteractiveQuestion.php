@@ -31,12 +31,12 @@ final class InteractiveQuestion
             $text = 'Please provide ';
         }
 
-        $text .= strtolower((string) $this->informationRequest->getOption('description'));
+        $text .= strtolower($this->informationRequest->getDescription());
 
         if (InteractionType::CHOICE === $this->informationRequest->getType()) {
             $text .= "\n".$this->formatChoices(
-                $this->informationRequest->getOption('choices'),
-                $this->informationRequest->getOption('choices_shortcuts')
+                $this->informationRequest->getChoices(),
+                $this->informationRequest->getChoiceShortcuts()
             );
         }
 
@@ -77,13 +77,13 @@ final class InteractiveQuestion
 
     public function hasDefault(): bool
     {
-        return null !== $this->informationRequest->getOption('default');
+        return null !== $this->informationRequest->getDefault();
     }
 
-    public function getDefault(): mixed
+    public function getDefault(): bool|float|int|string|null
     {
-        $default = $this->informationRequest->getOption('default');
-        if (\count($shortcuts = $this->informationRequest->getOption('choices_shortcuts')) > 0) {
+        $default = $this->informationRequest->getDefault();
+        if (\count($shortcuts = $this->informationRequest->getChoiceShortcuts()) > 0) {
             foreach ($shortcuts as $shortcut => $value) {
                 if ($default === $value) {
                     return $shortcut;
@@ -96,7 +96,7 @@ final class InteractiveQuestion
 
     public function isHiddenAnswer(): bool
     {
-        return true === $this->informationRequest->getOption('hidden_answer');
+        return $this->informationRequest->isHiddenAnswer();
     }
 
     public function getValidator(): callable
@@ -107,8 +107,8 @@ final class InteractiveQuestion
     public function validate(mixed $value): mixed
     {
         // Replace potential shortcuts
-        if (\count($shortcuts = $this->informationRequest->getOption('choices_shortcuts')) > 0) {
-            if (\array_key_exists($value, $shortcuts)) {
+        if (\count($shortcuts = $this->informationRequest->getChoiceShortcuts()) > 0) {
+            if ((\is_string($value) || \is_int($value)) && \array_key_exists($value, $shortcuts)) {
                 $value = $shortcuts[$value];
             } else {
                 throw new RelazyException('Please select a value in '.json_encode(array_keys($shortcuts), JSON_THROW_ON_ERROR));

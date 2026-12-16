@@ -48,12 +48,18 @@ final class SemanticGenerator implements Generator, InteractionRequestAware
      */
     public function generateNextVersion(Context $context): string
     {
-        $type = ReleaseType::from($this->type ?? $context->getInformationCollection()->getValue(self::TYPE));
+        $type = $this->type ?? $context->getInformationCollection()->getValue(self::TYPE);
 
+        if (!\is_string($type)) {
+            throw new RelazyException('The release type must be a string');
+        }
+
+        $type  = ReleaseType::from($type);
         $label = 'none';
 
         if ($this->allowLabel) {
             $label = $this->label ?? $context->getInformationCollection()->getValue(self::LABEL);
+            $label = \is_string($label) ? $label : 'none';
         }
 
         $currentVersion = $context->getCurrentVersion();

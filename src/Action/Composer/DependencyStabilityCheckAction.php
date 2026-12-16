@@ -50,9 +50,11 @@ final class DependencyStabilityCheckAction extends AbstractAction
         $contents = $this->getContent();
 
         foreach (self::DEPENDENCY_LISTS as $dependencyList) {
-            if (!$this->isListIgnored($dependencyList) && $this->listExists($contents, $dependencyList)) {
+            $dependencies = $contents[$dependencyList] ?? null;
+
+            if (!$this->isListIgnored($dependencyList) && \is_array($dependencies)) {
                 $specificAllowList = $this->generateListSpecificAllowList($dependencyList);
-                $this->checkDependencies($contents[$dependencyList], $specificAllowList);
+                $this->checkDependencies($dependencies, $specificAllowList);
             }
         }
     }
@@ -88,14 +90,6 @@ final class DependencyStabilityCheckAction extends AbstractAction
     }
 
     /**
-     * @param array<string, mixed> $contents
-     */
-    private function listExists(array $contents, string $dependencyList): bool
-    {
-        return isset($contents[$dependencyList]);
-    }
-
-    /**
      * @return string[]
      */
     private function generateListSpecificAllowList(string $dependencyList): array
@@ -108,12 +102,16 @@ final class DependencyStabilityCheckAction extends AbstractAction
     }
 
     /**
-     * @param array<string, string> $dependencyList
-     * @param string[]              $allowList
+     * @param array<mixed> $dependencyList
+     * @param string[]     $allowList
      */
     private function checkDependencies(array $dependencyList, array $allowList = []): void
     {
         foreach ($dependencyList as $dependency => $version) {
+            if (!\is_string($version)) {
+                continue;
+            }
+
             if (!$this->startsWith($version, 'dev-') && !$this->endsWith($version, '@dev')) {
                 continue;
             }

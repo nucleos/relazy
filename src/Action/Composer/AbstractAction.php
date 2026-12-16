@@ -27,7 +27,13 @@ abstract class AbstractAction extends BaseAction
     {
         $content = $this->getRawContent();
 
-        return json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+        $decoded = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+
+        if (!\is_array($decoded)) {
+            throw new CommandException(\sprintf('The %s file must contain a JSON object', self::COMPOSER_JSON_FILE));
+        }
+
+        return $decoded;
     }
 
     /**

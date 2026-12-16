@@ -16,11 +16,25 @@ use Symfony\Component\Console\Input\InputOption;
 
 /**
  * Define a user information request.
+ *
+ * @phpstan-type Options array{
+ *     description: string,
+ *     choices: array<string>,
+ *     choices_shortcuts: array<string, string>,
+ *     command_argument: bool,
+ *     command_shortcut: string|array<string>|null,
+ *     interactive: bool,
+ *     default: bool|float|int|string|null,
+ *     interactive_help: string,
+ *     interactive_help_shortcut: string,
+ *     hidden_answer: bool,
+ *     optional: bool
+ * }
  */
 final class InteractionRequest
 {
     /**
-     * @var array<string, mixed>
+     * @var Options
      */
     private static array $defaults   = [
         'description'               => '',
@@ -39,7 +53,7 @@ final class InteractionRequest
     private readonly string $name;
 
     /**
-     * @var array<string, mixed>
+     * @var Options
      */
     private array $options;
 
@@ -69,7 +83,9 @@ final class InteractionRequest
         }
 
         // Merging with defaults
-        $this->options = array_merge(self::$defaults, $options);
+        /** @var Options $merged */
+        $merged        = array_merge(self::$defaults, $options);
+        $this->options = $merged;
     }
 
     public function getName(): string
@@ -82,9 +98,35 @@ final class InteractionRequest
         return $this->type;
     }
 
-    public function getOption(string $name): mixed
+    public function getDescription(): string
     {
-        return $this->options[$name];
+        return $this->options['description'];
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getChoices(): array
+    {
+        return $this->options['choices'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getChoiceShortcuts(): array
+    {
+        return $this->options['choices_shortcuts'];
+    }
+
+    public function getDefault(): bool|float|int|string|null
+    {
+        return $this->options['default'];
+    }
+
+    public function isHiddenAnswer(): bool
+    {
+        return true === $this->options['hidden_answer'];
     }
 
     public function isAvailableAsCommandOption(): bool
@@ -136,7 +178,7 @@ final class InteractionRequest
     {
         switch ($this->type) {
             case InteractionType::CHOICE:
-                $this->validateValue([$value, $this->options['choices']], static function ($v, $choices): bool {
+                $this->validateValue([$value, $this->options['choices']], static function (mixed $v, array $choices): bool {
                     return \in_array($v, $choices, true);
                 }, 'Must be one of '.json_encode($this->options['choices'], JSON_THROW_ON_ERROR));
 
@@ -154,7 +196,7 @@ final class InteractionRequest
                 break;
 
             case InteractionType::YES_NO:
-                $value = lcfirst((string) $value[0]);
+                $value = lcfirst(substr(\is_string($value) ? $value : '', 0, 1));
                 $this->validateValue($value, static function ($v): bool {
                     return 'y' === $v || 'n' === $v;
                 }, "Must be 'y' or 'n'");

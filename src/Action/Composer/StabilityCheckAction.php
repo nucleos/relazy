@@ -43,7 +43,7 @@ final class StabilityCheckAction extends AbstractAction
 
         throw new CommandException(\sprintf(
             'The "minimum-stability" is set to: %s, but relazy config requires: %s ',
-            $contents['minimum-stability'],
+            \is_string($contents['minimum-stability']) ? $contents['minimum-stability'] : get_debug_type($contents['minimum-stability']),
             $this->stability
         ));
     }

@@ -72,11 +72,14 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
             throw CommandOrderException::forField('next version');
         }
 
+        $comment = $context->getInformationCollection()->getValue(self::COMMENT);
+        $type    = $context->getInformationCollection()->getValue(self::TYPE, null);
+
         $manager = new ChangelogManager($this->file, $context->formatter);
         $manager->update(
             $nextVersion,
-            $context->getInformationCollection()->getValue(self::COMMENT),
-            ReleaseType::tryFrom($context->getInformationCollection()->getValue(self::TYPE, null)),
+            \is_string($comment) ? $comment : null,
+            \is_string($type) ? ReleaseType::tryFrom($type) : null,
             $extraLines
         );
     }
