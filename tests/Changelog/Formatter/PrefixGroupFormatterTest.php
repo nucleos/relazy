@@ -14,6 +14,7 @@ namespace Nucleos\Relazy\Tests\Changelog\Formatter;
 use Nucleos\Relazy\Changelog\Formatter\PrefixGroupFormatter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PrefixGroupFormatter::class)]
@@ -72,6 +73,17 @@ final class PrefixGroupFormatterTest extends TestCase
             '',
         ], \array_slice($lines, 2));
         self::assertNotContains('### DOC', $lines);
+    }
+
+    #[TestWith(['abc1234'])]
+    #[TestWith(['ABC1234'])]
+    #[TestWith(['aBc1234'])]
+    #[Test]
+    public function commitHashInAnyCase(string $hash): void
+    {
+        $lines = (new PrefixGroupFormatter())->updateExistingLines([], '1.0.0', null, null, [$hash.' [Fixed] message']);
+
+        self::assertSame(['### FIXED', '', '- ['.$hash.'] message', ''], \array_slice($lines, 2));
     }
 
     #[Test]
