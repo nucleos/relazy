@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -82,7 +84,7 @@ final class PrefixGroupFormatter implements Formatter
     ): array {
         $pos = $this->findPositionToInsert($lines);
 
-        $ignore  = array_map(static function ($group): string {return strtoupper($group); }, $this->ignorePrefixes);
+        $ignore  = array_map(strtoupper(...), $this->ignorePrefixes);
 
         if ([] !== $extraLines) {
             $lineGroups = $this->parseLines($extraLines, $this->groups);

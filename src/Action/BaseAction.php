@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -21,9 +23,8 @@ abstract class BaseAction implements Action
     {
         $classname = explode('\\', static::class);
 
-        $title = preg_replace('/(?!^)[[:upper:]]+/', '$0', end($classname))   ?? '';
-        $title = preg_replace('/(Action)?$/', '', $title)                     ?? '';
-        $title = preg_replace('/(?!^)[[:upper:]][[:lower:]]/', ' $0', $title) ?? '';
+        $title = preg_replace('/(Action)?$/', '', array_last($classname))            ?? '';
+        $title = preg_replace('/(?!^)[[:upper:]][[:lower:]]/', ' $0', $title)        ?? '';
 
         return trim($title);
     }
