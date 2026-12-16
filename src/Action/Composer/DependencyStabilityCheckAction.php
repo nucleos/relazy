@@ -35,8 +35,11 @@ final class DependencyStabilityCheckAction extends AbstractAction
     private array $dependenciesAllowList = [];
 
     /**
-     * @param array<array{0: string, 1?: string}>|null $allowList
-     * @param string[]|null                            $ignoreList
+     * Allow list entries: "vendor/package" (all sections), "vendor/package" => "require-dev",
+     * or the tuple form ["vendor/package", "require-dev"].
+     *
+     * @param array<array-key, array{0: string, 1?: string}|string>|null $allowList
+     * @param string[]|null                                              $ignoreList
      */
     public function __construct(?array $allowList = null, ?array $ignoreList = null)
     {
@@ -62,28 +65,51 @@ final class DependencyStabilityCheckAction extends AbstractAction
     }
 
     /**
-     * @param array<array{0: string, 1?: string}> $allowListConfig
+     * @param array<array-key, array{0: string, 1?: string}|string> $allowListConfig
      */
     private function createAllowLists(array $allowListConfig): void
     {
-        foreach ($allowListConfig as $listing) {
-            if (isset($listing[1])) {
-                if (!\in_array($listing[1], self::DEPENDENCY_LISTS, true)) {
-                    throw new CommandException(\sprintf(
-                        'configuration error: %s is no valid composer dependency section',
-                        $listing[1]
-                    ));
-                }
+        foreach ($allowListConfig as $key => $listing) {
+            [$package, $section] = self::parseAllowListEntry($key, $listing);
 
-                if (!isset($this->dependenciesAllowList[$listing[1]])) {
-                    $this->dependenciesAllowList[$listing[1]] = [];
-                }
+            if (null === $section) {
+                $this->allowList[] = $package;
 
-                $this->dependenciesAllowList[$listing[1]][] = $listing[0];
-            } else {
-                $this->allowList[] = $listing[0];
+                continue;
             }
+
+            if (!\in_array($section, self::DEPENDENCY_LISTS, true)) {
+                throw new CommandException(\sprintf('configuration error: %s is no valid composer dependency section', $section));
+            }
+
+            $this->dependenciesAllowList[$section][] = $package;
         }
+    }
+
+    /**
+     * @return array{string, string|null} package and optional dependency section
+     */
+    private static function parseAllowListEntry(int|string $key, mixed $listing): array
+    {
+        if (\is_string($listing)) {
+            return \is_string($key) ? [$key, $listing] : [$listing, null];
+        }
+
+        return self::parseTupleEntry($listing);
+    }
+
+    /**
+     * @return array{string, string|null}
+     */
+    private static function parseTupleEntry(mixed $listing): array
+    {
+        $entry = (\is_array($listing) ? $listing : []) + [null, null];
+
+        if (!\is_string($entry[0]) || (null !== $entry[1] && !\is_string($entry[1]))) {
+            throw new CommandException(\sprintf('configuration error: invalid allowList entry %s', json_encode($listing)));
+        }
+
+        return [$entry[0], $entry[1]];
     }
 
     private function isListIgnored(string $dependencyList): bool

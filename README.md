@@ -294,8 +294,8 @@ return (new RelazyConfig(new Git()))
 ;
 ```
 
-Each `allowList` entry is `[package]` to allow it in all sections, or `[package, section]` to allow it only in
-`require` or `require-dev`.
+Each `allowList` entry is `package` or `[package]` to allow it in all sections, or `package => section` or
+`[package, section]` to allow it only in `require` or `require-dev`.
 
 ### Signed release with tests, changelog, version files and push
 
