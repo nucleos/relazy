@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -37,12 +39,18 @@ final class ChangelogPersister implements Persister, InteractionRequestAware
     public function save(string $versionNumber, Context $context): string
     {
         $comment = $context->getInformationCollection()->getValue(self::COMMENT);
-        $type    = ReleaseType::tryFrom($context->getInformationCollection()->getValue(self::TYPE, null));
+        $type    = $context->getInformationCollection()->getValue(self::TYPE, null);
 
         $this
             ->getChangelogManager($context)
-            ->update($versionNumber, $comment, $type)
+            ->update(
+                $versionNumber,
+                \is_string($comment) ? $comment : null,
+                \is_string($type) ? ReleaseType::tryFrom($type) : null
+            )
         ;
+
+        $context->addModifiedFile($this->getPath($context));
 
         return $versionNumber;
     }
@@ -69,9 +77,11 @@ final class ChangelogPersister implements Persister, InteractionRequestAware
 
     private function getChangelogManager(Context $context): ChangelogManager
     {
-        return new ChangelogManager(
-            $context->getProjectRoot().'/'.$this->location,
-            $context->formatter
-        );
+        return new ChangelogManager($this->getPath($context), $context->formatter);
+    }
+
+    private function getPath(Context $context): string
+    {
+        return $context->getProjectRoot().'/'.$this->location;
     }
 }

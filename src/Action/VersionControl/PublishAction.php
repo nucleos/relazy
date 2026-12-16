@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -11,7 +13,6 @@ namespace Nucleos\Relazy\Action\VersionControl;
 
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Interaction\InteractionType;
@@ -39,26 +40,12 @@ final class PublishAction extends BaseAction implements InteractionRequestAware
         $this->askRemoteName   = $askRemoteName   ?? false;
     }
 
-    /**
-     * @SuppressWarnings("PHPMD.NPathComplexity")
-     */
     public function execute(Context $context, Console $console): void
     {
-        if ($this->askConfirmation) {
-            $informationCollection = $context->getInformationCollection();
+        if ($this->askConfirmation && !$this->isPublishConfirmed($context, $console)) {
+            $console->writeError('requested to be ignored (use --auto-publish to publish without asking)');
 
-            if (!$informationCollection->hasValue(self::AUTO_PUBLISH_OPTION)) {
-                $answer = $console->confirm('Do you want to publish your release (default: <green>y</green>):');
-
-                $informationCollection->setValue(self::AUTO_PUBLISH_OPTION, true === $answer ? 'y' : 'n');
-            }
-
-            // Skip if the user didn't ask for publishing
-            if ('y' !== $informationCollection->getValue(self::AUTO_PUBLISH_OPTION)) {
-                $console->writeError('requested to be ignored');
-
-                return;
-            }
+            return;
         }
 
         if ($context->isDryRun()) {
@@ -67,20 +54,12 @@ final class PublishAction extends BaseAction implements InteractionRequestAware
             return;
         }
 
-        $nextVersion = $context->getNextVersion();
+        $nextVersion = $context->requireNextVersion();
+        $remote      = $this->getRemote($context);
+        $vcs         = $context->getVersionControl();
 
-        if (null === $nextVersion) {
-            throw CommandOrderException::forField('next version');
-        }
-
-        $context->getVersionControl()->publishChanges($this->getRemote($context));
-        $context->getVersionControl()->publishTag(
-            $context->versionPersister->getTagFromVersion(
-                $nextVersion,
-                $context
-            ),
-            $this->getRemote($context)
-        );
+        $vcs->publishChanges($remote);
+        $vcs->publishTag($context->versionPersister->getTagFromVersion($nextVersion, $context), $remote);
     }
 
     public function getInteractionRequest(): array
@@ -104,12 +83,27 @@ final class PublishAction extends BaseAction implements InteractionRequestAware
         return $list;
     }
 
+    private function isPublishConfirmed(Context $context, Console $console): bool
+    {
+        $informationCollection = $context->getInformationCollection();
+
+        if (!$informationCollection->hasValue(self::AUTO_PUBLISH_OPTION)) {
+            $answer = $console->confirm('Do you want to publish your release (default: <green>y</green>):');
+
+            $informationCollection->setValue(self::AUTO_PUBLISH_OPTION, true === $answer ? 'y' : 'n');
+        }
+
+        return 'y' === $informationCollection->getValue(self::AUTO_PUBLISH_OPTION);
+    }
+
     private function getRemote(Context $context): ?string
     {
         if ($this->askRemoteName) {
-            return $context->getInformationCollection()->getValue(self::REMOTE);
+            $remote = $context->getInformationCollection()->getValue(self::REMOTE);
+
+            return \is_string($remote) ? $remote : null;
         }
 
-        return $this->remoteName ?? null;
+        return $this->remoteName;
     }
 }

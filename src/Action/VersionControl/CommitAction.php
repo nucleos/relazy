@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -11,7 +13,6 @@ namespace Nucleos\Relazy\Action\VersionControl;
 
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Output\Console;
 
 final class CommitAction extends BaseAction
@@ -34,7 +35,9 @@ final class CommitAction extends BaseAction
 
     public function execute(Context $context, Console $console): void
     {
-        if ([] === $context->getVersionControl()->getLocalModifications()) {
+        $files = array_values(array_unique([...$context->getModifiedFiles(), ...$this->filter]));
+
+        if ([] === $files) {
             $console->writeWarning('No modification found, aborting commit');
 
             return;
@@ -46,15 +49,11 @@ final class CommitAction extends BaseAction
             return;
         }
 
-        $nextVersion = $context->getNextVersion();
-
-        if (null === $nextVersion) {
-            throw CommandOrderException::forField('next version');
-        }
+        $nextVersion = $context->requireNextVersion();
 
         $context->getVersionControl()->saveWorkingCopy(
             str_replace('%version%', $nextVersion, $this->commitMessage),
-            $this->filter
+            $files
         );
     }
 }

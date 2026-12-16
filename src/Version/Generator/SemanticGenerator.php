@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -10,7 +12,6 @@
 namespace Nucleos\Relazy\Version\Generator;
 
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
@@ -28,6 +29,8 @@ final class SemanticGenerator implements Generator, InteractionRequestAware
 
     private const LABEL = 'label';
 
+    private const NO_LABEL = 'none';
+
     private readonly ?string $label;
 
     private readonly bool $allowLabel;
@@ -41,89 +44,38 @@ final class SemanticGenerator implements Generator, InteractionRequestAware
         $this->type       = $type;
     }
 
-    /**
-     * @SuppressWarnings("PHPMD.NPathComplexity")
-     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
-     * @SuppressWarnings("PHPMD.ExcessiveMethodLength")
-     */
     public function generateNextVersion(Context $context): string
     {
-        $type = ReleaseType::from($this->type ?? $context->getInformationCollection()->getValue(self::TYPE));
+        $type = $this->type ?? $context->getInformationCollection()->getValue(self::TYPE);
 
-        $label = 'none';
-
-        if ($this->allowLabel) {
-            $label = $this->label ?? $context->getInformationCollection()->getValue(self::LABEL);
+        if (!\is_string($type)) {
+            throw new RelazyException('The release type must be a string');
         }
 
-        $currentVersion = $context->getCurrentVersion();
+        $type  = ReleaseType::from($type);
+        $label = $this->allowLabel ? ($this->label ?? $context->getInformationCollection()->getValue(self::LABEL)) : self::NO_LABEL;
+        $label = \is_string($label) ? $label : self::NO_LABEL;
 
-        if (null === $currentVersion) {
-            throw CommandOrderException::forField('current version');
-        }
+        $currentVersion = $context->requireCurrentVersion();
 
         $this->assertValidVersion($currentVersion);
 
         preg_match('$(?:(\d+\.\d+\.\d+)(?:(-)([a-zA-Z]+)(\d+)?)?)$', $currentVersion, $matches);
 
-        // if last version is with label
         if (\count($matches) > 3) {
-            [$major, $minor, $patch] = explode('.', $currentVersion);
-
-            $pos   = strpos($patch, '-');
-
-            if (false !== $pos) {
-                $patch = substr($patch, 0, $pos);
-            }
-
-            if ('none' !== $label) {
-                // increment label
-                $oldLabel     = $matches[3];
-                $labelVersion = 2;
-
-                // if label is new clear version
-                if ($label !== $oldLabel) {
-                    $labelVersion = '';
-                } elseif (\array_key_exists(4, $matches)) {
-                    // if version exists increment it
-                    $labelVersion = (int) $matches[4] + 1;
-                }
-
-                return implode('.', [$major, $minor, $patch]).'-'.$label.$labelVersion;
-            }
-
-            return implode('.', [$major, $minor, $patch]);
+            return $this->incrementLabeledVersion($matches, $label);
         }
 
-        [$major, $minor, $patch] = explode('.', $currentVersion);
+        return $this->incrementStableVersion($currentVersion, $type, $label);
+    }
 
-        // Increment
-        switch ($type) {
-            case ReleaseType::MAJOR:
-                $major = (int) $major +1;
-                $patch = 0;
-                $minor = 0;
-
-                break;
-
-            case ReleaseType::MINOR:
-                $minor = (int) $minor +1;
-                $patch = 0;
-
-                break;
-
-            default:
-                $patch = (int) $patch +1;
-
-                break;
+    public function suggestNextVersion(Context $context): ?string
+    {
+        if (null === $this->type || ($this->allowLabel && null === $this->label)) {
+            return null;
         }
 
-        // new label
-        if ('none' !== $label) {
-            return implode('.', [$major, $minor, $patch]).'-'.$label;
-        }
-
-        return implode('.', [$major, $minor, $patch]);
+        return $this->generateNextVersion($context);
     }
 
     public function getInteractionRequest(): array
@@ -170,6 +122,55 @@ final class SemanticGenerator implements Generator, InteractionRequestAware
     public function getValidationRegex(): string
     {
         return '(?:(\d+\.\d+\.\d+)(?:(-)([a-zA-Z]+)(\d+)?)?)';
+    }
+
+    /**
+     * @param string[] $matches
+     */
+    private function incrementLabeledVersion(array $matches, string $label): string
+    {
+        $baseVersion = $matches[1];
+
+        if (self::NO_LABEL === $label) {
+            return $baseVersion;
+        }
+
+        return $baseVersion.'-'.$label.$this->nextLabelVersion($matches, $label);
+    }
+
+    /**
+     * @param string[] $matches
+     */
+    private function nextLabelVersion(array $matches, string $label): int|string
+    {
+        if ($label !== $matches[3]) {
+            return '';
+        }
+
+        if (\array_key_exists(4, $matches)) {
+            return (int) $matches[4] + 1;
+        }
+
+        return 2;
+    }
+
+    private function incrementStableVersion(string $currentVersion, ReleaseType $type, string $label): string
+    {
+        [$major, $minor, $patch] = explode('.', $currentVersion);
+
+        [$major, $minor, $patch] = match ($type) {
+            ReleaseType::MAJOR => [(int) $major + 1, 0, 0],
+            ReleaseType::MINOR => [$major, (int) $minor + 1, 0],
+            ReleaseType::PATCH => [$major, $minor, (int) $patch + 1],
+        };
+
+        $version = implode('.', [$major, $minor, $patch]);
+
+        if (self::NO_LABEL === $label) {
+            return $version;
+        }
+
+        return $version.'-'.$label;
     }
 
     private function assertValidVersion(string $currentVersion): void

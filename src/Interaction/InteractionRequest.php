@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -16,11 +18,25 @@ use Symfony\Component\Console\Input\InputOption;
 
 /**
  * Define a user information request.
+ *
+ * @phpstan-type Options array{
+ *     description: string,
+ *     choices: array<string>,
+ *     choices_shortcuts: array<string, string>,
+ *     command_argument: bool,
+ *     command_shortcut: string|array<string>|null,
+ *     interactive: bool,
+ *     default: bool|float|int|string|null,
+ *     interactive_help: string,
+ *     interactive_help_shortcut: string,
+ *     hidden_answer: bool,
+ *     optional: bool
+ * }
  */
 final class InteractionRequest
 {
     /**
-     * @var array<string, mixed>
+     * @var Options
      */
     private static array $defaults   = [
         'description'               => '',
@@ -39,7 +55,7 @@ final class InteractionRequest
     private readonly string $name;
 
     /**
-     * @var array<string, mixed>
+     * @var Options
      */
     private array $options;
 
@@ -57,19 +73,18 @@ final class InteractionRequest
         $this->name = $name;
         $this->type = $type;
 
-        // Check for invalid option
         $invalidOptions = array_diff(array_keys($options), array_keys(self::$defaults));
         if ([] !== $invalidOptions) {
             throw new RelazyException('Invalid config option(s) ['.implode(', ', $invalidOptions).']');
         }
 
-        // Set a default false for confirmation
         if (InteractionType::CONFIRMATION === $type) {
             $options['default'] = false;
         }
 
-        // Merging with defaults
-        $this->options = array_merge(self::$defaults, $options);
+        /** @var Options $merged */
+        $merged        = array_merge(self::$defaults, $options);
+        $this->options = $merged;
     }
 
     public function getName(): string
@@ -82,9 +97,47 @@ final class InteractionRequest
         return $this->type;
     }
 
+    /**
+     * @template K of key-of<Options>
+     *
+     * @param K $name
+     *
+     * @return Options[K]
+     */
     public function getOption(string $name): mixed
     {
         return $this->options[$name];
+    }
+
+    public function getDescription(): string
+    {
+        return $this->options['description'];
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getChoices(): array
+    {
+        return $this->options['choices'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getChoiceShortcuts(): array
+    {
+        return $this->options['choices_shortcuts'];
+    }
+
+    public function getDefault(): bool|float|int|string|null
+    {
+        return $this->options['default'];
+    }
+
+    public function isHiddenAnswer(): bool
+    {
+        return true === $this->options['hidden_answer'];
     }
 
     public function isAvailableAsCommandOption(): bool
@@ -129,45 +182,19 @@ final class InteractionRequest
         $this->hasValue = true;
     }
 
-    /**
-     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
-     */
     public function validate(mixed $value): mixed
     {
-        switch ($this->type) {
-            case InteractionType::CHOICE:
-                $this->validateValue([$value, $this->options['choices']], static function ($v, $choices): bool {
-                    return \in_array($v, $choices, true);
-                }, 'Must be one of '.json_encode($this->options['choices'], JSON_THROW_ON_ERROR));
-
-                break;
-
-            case InteractionType::TEXT:
-                $this->validateValue($value, function ($v): bool {
-                    if (null === $v && true === $this->options['optional']) {
-                        return true;
-                    }
-
-                    return \is_string($v) && '' !== $v;
-                }, 'Text must be provided');
-
-                break;
-
-            case InteractionType::YES_NO:
-                $value = lcfirst((string) $value[0]);
-                $this->validateValue($value, static function ($v): bool {
-                    return 'y' === $v || 'n' === $v;
-                }, "Must be 'y' or 'n'");
-
-                break;
-        }
-
-        return $value;
+        return match ($this->type) {
+            InteractionType::CHOICE       => $this->validateChoice($value),
+            InteractionType::TEXT         => $this->validateText($value),
+            InteractionType::YES_NO       => $this->validateYesNo($value),
+            InteractionType::CONFIRMATION => $this->validateConfirmation($value),
+        };
     }
 
     public function getValue(): mixed
     {
-        if (!$this->hasValue() && null === $this->options['default']) {
+        if (!$this->hasValue() && null === $this->options['default'] && true !== $this->options['optional']) {
             throw new RelazyException(\sprintf('No value [%s] available', $this->name));
         }
 
@@ -179,14 +206,47 @@ final class InteractionRequest
         return $this->hasValue;
     }
 
-    private function validateValue(mixed $parameters, callable $callback, string $message): void
+    private function validateChoice(mixed $value): mixed
     {
-        if (!\is_array($parameters)) {
-            $parameters = [$parameters];
+        if (!\in_array($value, $this->options['choices'], true)) {
+            throw new InvalidArgumentException('Must be one of '.json_encode($this->options['choices'], JSON_THROW_ON_ERROR));
         }
 
-        if (false === \call_user_func_array($callback, $parameters)) {
-            throw new InvalidArgumentException($message);
+        return $value;
+    }
+
+    private function validateText(mixed $value): mixed
+    {
+        $isOmittedOptional = null === $value && true === $this->options['optional'];
+
+        if (!$isOmittedOptional && (!\is_string($value) || '' === $value)) {
+            throw new InvalidArgumentException('Text must be provided');
         }
+
+        return $value;
+    }
+
+    private function validateYesNo(mixed $value): string
+    {
+        $answer = \is_bool($value) ? ($value ? 'y' : 'n') : strtolower(substr(\is_scalar($value) ? (string) $value : '', 0, 1));
+
+        if ('y' !== $answer && 'n' !== $answer) {
+            throw new InvalidArgumentException("Must be 'y' or 'n'");
+        }
+
+        return $answer;
+    }
+
+    private function validateConfirmation(mixed $value): bool
+    {
+        if (\is_bool($value)) {
+            return $value;
+        }
+
+        return match (strtolower(trim(\is_scalar($value) ? (string) $value : ''))) {
+            'y', 'yes', 'true', '1'     => true,
+            'n', 'no', 'false', '0', '' => false,
+            default                     => throw new InvalidArgumentException("Must be 'y' or 'n'"),
+        };
     }
 }

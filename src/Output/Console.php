@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -38,5 +40,8 @@ interface Console
 
     public function askQuestion(InteractiveQuestion $question, ?int $position, InputInterface $input): mixed;
 
+    /**
+     * @return bool false without interaction, as nobody agreed
+     */
     public function confirm(string $text): bool;
 }

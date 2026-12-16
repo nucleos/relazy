@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -14,6 +16,11 @@ use Nucleos\Relazy\Context;
 interface Generator
 {
     public function generateNextVersion(Context $context): string;
+
+    /**
+     * Returns the next version if it can be determined without user interaction, otherwise null.
+     */
+    public function suggestNextVersion(Context $context): ?string;
 
     /**
      * Function used to compare two versions. Must return:

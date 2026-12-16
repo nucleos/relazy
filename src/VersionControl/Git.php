@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -34,17 +36,15 @@ final class Git implements VersionControl
         $colorOption          = $color ? '--color=always' : '';
         $noMergeCommitsOption = $noMergeCommits ? '--no-merges' : '';
 
-        return $this->executeGitCommand(\sprintf('log --oneline %s..HEAD %s %s', $tag, $colorOption, $noMergeCommitsOption));
+        return $this->executeGitCommand(\sprintf('log --oneline %s %s %s', escapeshellarg($tag.'..HEAD'), $colorOption, $noMergeCommitsOption));
     }
 
     public function getModifiedFilesSince(string $tag): array
     {
         $files = [];
 
-        $lines  = array_filter($this->executeGitCommand(\sprintf('diff --name-status %s..HEAD', $tag)), static function (string $line) { return '' !== $line; });
-
-        foreach ($lines as $line) {
-            [$state, $file] = explode("\t", (string) $line);
+        foreach ($this->executeGitCommand(\sprintf('diff --name-status %s', escapeshellarg($tag.'..HEAD'))) as $line) {
+            [$state, $file] = explode("\t", $line);
 
             $files[$file] = $state;
         }
@@ -64,55 +64,52 @@ final class Git implements VersionControl
 
     public function createTag(string $name): void
     {
-        $this->executeGitCommand(\sprintf('tag %s %s -m %s', $this->signTag ? '-s' : '', $name, $name));
+        $this->executeGitCommand(\sprintf('tag %s %s -m %s', $this->signTag ? '-s' : '', escapeshellarg($name), escapeshellarg($name)));
     }
 
     public function publishTag(string $tagName, ?string $remote = null): void
     {
         $remote ??= self::DEFAULT_REMOTE;
 
-        $this->executeGitCommand(\sprintf('push %s %s', $remote, $tagName));
+        $this->executeGitCommand(\sprintf('push %s %s', escapeshellarg($remote), escapeshellarg($tagName)));
     }
 
     public function publishChanges(?string $remote = null): void
     {
         $remote ??= self::DEFAULT_REMOTE;
+        $branch = $this->getCurrentBranch();
 
-        $this->executeGitCommand(\sprintf('push %s ', $remote).$this->getCurrentBranch());
-    }
-
-    public function saveWorkingCopy(string $commitMsg = '', array $filter = []): void
-    {
-        if ([] === $filter) {
-            $this->executeGitCommand('add --all');
-        } else {
-            $this->executeGitCommand('add '.implode(' ', $filter));
+        if ('' === $branch) {
+            throw new RelazyException('Not currently on any branch');
         }
 
-        $this->executeGitCommand(\sprintf('commit %s -m "%s"', $this->signCommit ? '-S' : '', $commitMsg));
+        $this->executeGitCommand(\sprintf('push %s %s', escapeshellarg($remote), escapeshellarg($branch)));
+    }
+
+    public function saveWorkingCopy(string $commitMsg, array $files): void
+    {
+        if ([] === $files) {
+            throw new RelazyException('No files given to commit');
+        }
+
+        $paths = implode(' ', array_map('escapeshellarg', $files));
+
+        $this->executeGitCommand(\sprintf('add -- %s', $paths));
+        $this->executeGitCommand(\sprintf('commit %s -m %s -- %s', $this->signCommit ? '-S' : '', escapeshellarg($commitMsg), $paths));
     }
 
     public function getCurrentBranch(): string
     {
-        $branches = $this->executeGitCommand('branch');
+        return $this->executeGitCommand('branch --show-current')[0] ?? '';
+    }
 
-        foreach ($branches as $branch) {
-            if (!str_starts_with((string) $branch, '* ')) {
-                continue;
-            }
-
-            if (1 === preg_match('/^\*\s\(.*\)$/', (string) $branch)) {
-                continue;
-            }
-
-            return substr((string) $branch, 2);
-        }
-
-        throw new RelazyException('Not currently on any branch');
+    public function isDetached(): bool
+    {
+        return '' === $this->getCurrentBranch();
     }
 
     /**
-     * @return array<int, mixed>
+     * @return list<string>
      */
     private function executeGitCommand(string $command): array
     {
@@ -124,15 +121,16 @@ final class Git implements VersionControl
             }
         }
 
-        $process = Process::fromShellCommandline(\sprintf('git %s', $command));
+        // No timeout: push and signing may wait for credentials or a passphrase.
+        $process = Process::fromShellCommandline(\sprintf('git %s', $command), timeout: null);
         $process->run();
 
-        $result = explode(PHP_EOL, $process->getOutput());
-
         if (!$process->isSuccessful()) {
-            throw new RelazyException('Error while executing git command: git '.$command."\n".implode("\n", $result));
+            throw new RelazyException('Error while executing git command: git '.$command."\n".trim($process->getErrorOutput()."\n".$process->getOutput()));
         }
 
-        return $result;
+        $output = rtrim($process->getOutput());
+
+        return '' === $output ? [] : explode("\n", str_replace("\r\n", "\n", $output));
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -14,6 +16,11 @@ class Noop implements VersionControl
     public function getCurrentBranch(): string
     {
         return '';
+    }
+
+    public function isDetached(): bool
+    {
+        return false;
     }
 
     public function getTags(): array

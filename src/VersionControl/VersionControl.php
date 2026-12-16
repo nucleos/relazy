@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -11,7 +13,15 @@ namespace Nucleos\Relazy\VersionControl;
 
 interface VersionControl
 {
+    /**
+     * @return string the branch name, or an empty string when not on a branch
+     */
     public function getCurrentBranch(): string;
+
+    /**
+     * Whether a repository is checked out without a branch (detached HEAD).
+     */
+    public function isDetached(): bool;
 
     /**
      * @return string[]
@@ -42,11 +52,11 @@ interface VersionControl
     public function getLocalModifications(): array;
 
     /**
-     * Save the local modifications (commit).
+     * Commit only the given files, leaving all other local modifications untouched.
      *
-     * @param string[] $filter
+     * @param string[] $files
      */
-    public function saveWorkingCopy(string $commitMsg = '', array $filter = []): void;
+    public function saveWorkingCopy(string $commitMsg, array $files): void;
 
     public function publishChanges(?string $remote = null): void;
 }

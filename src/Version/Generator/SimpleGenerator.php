@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -27,6 +29,11 @@ final class SimpleGenerator implements Generator
         $numericVersion = (int) $currentVersion;
 
         return (string) ++$numericVersion;
+    }
+
+    public function suggestNextVersion(Context $context): string
+    {
+        return $this->generateNextVersion($context);
     }
 
     public function getInitialVersion(): string

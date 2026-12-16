@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -10,6 +12,7 @@
 namespace Nucleos\Relazy;
 
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
+use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Interaction\InteractionCollection;
 use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Persister\Persister;
@@ -17,44 +20,33 @@ use Nucleos\Relazy\VersionControl\VersionControl;
 
 final class Context
 {
-    /**
-     * @deprecated
-     */
-    public Generator $versionGenerator;
-
-    /**
-     * @deprecated
-     */
-    public Persister $versionPersister;
-
-    /**
-     * @deprecated
-     */
-    public Formatter $formatter;
-
-    private readonly InteractionCollection $interactionCollection;
-
-    private readonly VersionControl $versionControl;
-
-    private readonly string $projectRoot;
-
     private bool $dryRun = false;
-
-    private ?string $currentVersion = null;
 
     private ?string $nextVersion = null;
 
-    private ?string $initialVersion = null;
+    /**
+     * @var array<string, true>
+     */
+    private array $modifiedFiles = [];
 
-    private ?string $releaseVersion = null;
+    public function __construct(
+        private readonly InteractionCollection $interactionCollection,
+        private readonly VersionControl $versionControl,
+        private readonly string $projectRoot,
+        public readonly Generator $versionGenerator,
+        public readonly Persister $versionPersister,
+        public readonly Formatter $formatter,
+        private readonly ?string $initialVersion = null,
+        private readonly ?string $versionRegexPattern = null,
+        private ?string $currentVersion = null
+    ) {}
 
-    private ?string $versionRegexPattern = null;
-
-    public function __construct(InteractionCollection $interactionCollection, VersionControl $vcs, string $projectRoot)
+    public function withCurrentVersion(?string $currentVersion): self
     {
-        $this->interactionCollection = $interactionCollection;
-        $this->versionControl        = $vcs;
-        $this->projectRoot           = $projectRoot;
+        $context                 = clone $this;
+        $context->currentVersion = $currentVersion;
+
+        return $context;
     }
 
     public function getInitialVersion(): ?string
@@ -62,29 +54,9 @@ final class Context
         return $this->initialVersion;
     }
 
-    public function setInitialVersion(string $initialVersion): void
-    {
-        $this->initialVersion = $initialVersion;
-    }
-
-    public function getReleaseVersion(): ?string
-    {
-        return $this->releaseVersion;
-    }
-
-    public function setReleaseVersion(string $releaseVersion): void
-    {
-        $this->releaseVersion = $releaseVersion;
-    }
-
     public function getVersionRegexPattern(): ?string
     {
         return $this->versionRegexPattern;
-    }
-
-    public function setVersionRegexPattern(string $versionRegex): void
-    {
-        $this->versionRegexPattern = $versionRegex;
     }
 
     public function isDryRun(): bool
@@ -107,9 +79,12 @@ final class Context
         return $this->currentVersion;
     }
 
-    public function setCurrentVersion(?string $currentVersion): void
+    /**
+     * @throws CommandOrderException
+     */
+    public function requireCurrentVersion(): string
     {
-        $this->currentVersion = $currentVersion;
+        return $this->currentVersion ?? throw CommandOrderException::forField('current version');
     }
 
     public function getNextVersion(): ?string
@@ -117,9 +92,30 @@ final class Context
         return $this->nextVersion;
     }
 
+    /**
+     * @throws CommandOrderException
+     */
+    public function requireNextVersion(): string
+    {
+        return $this->nextVersion ?? throw CommandOrderException::forField('next version');
+    }
+
     public function setNextVersion(?string $nextVersion): void
     {
         $this->nextVersion = $nextVersion;
+    }
+
+    public function addModifiedFile(string $file): void
+    {
+        $this->modifiedFiles[$file] = true;
+    }
+
+    /**
+     * @return string[] files changed by relazy actions
+     */
+    public function getModifiedFiles(): array
+    {
+        return array_map('strval', array_keys($this->modifiedFiles));
     }
 
     public function getProjectRoot(): string

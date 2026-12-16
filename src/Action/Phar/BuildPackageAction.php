@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -12,6 +14,7 @@ namespace Nucleos\Relazy\Action\Phar;
 use FilesystemIterator;
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Context;
+use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Output\Console;
 use Phar;
 
@@ -53,7 +56,13 @@ final class BuildPackageAction extends BaseAction
 
     public function execute(Context $context, Console $console): void
     {
-        $outputFile = $this->getDestination($context).'/'.$this->getFilename($context);
+        $version = $context->getNextVersion();
+
+        if (null === $version) {
+            throw CommandOrderException::forField('next version');
+        }
+
+        $outputFile = $this->getDestination($context).'/'.$this->packageName.'-'.$version.'.phar';
 
         if ($context->isDryRun()) {
             $console->writeWarning(\sprintf('Skipping PHAR generation for "%s" file', $outputFile));
@@ -63,17 +72,10 @@ final class BuildPackageAction extends BaseAction
 
         $phar = new Phar($outputFile, FilesystemIterator::CURRENT_AS_FILEINFO | FilesystemIterator::KEY_AS_FILENAME);
         $phar->buildFromDirectory($context->getProjectRoot(), $this->excludedPaths ?? '');
-        $phar->setMetadata(array_merge(['version' => $context->getReleaseVersion()], $this->metadata));
+        $phar->setMetadata(array_merge(['version' => $version], $this->metadata));
         $phar->setDefaultStub($this->defaultStubCli, $this->defaultStubWeb);
 
-        $packagePath = $outputFile;
-
-        $console->writeLine('The package has been successfully created in: '.$packagePath);
-    }
-
-    private function getFilename(Context $context): string
-    {
-        return $this->packageName.'-'.$context->getReleaseVersion().'.phar';
+        $console->writeLine('The package has been successfully created in: '.$outputFile);
     }
 
     private function isRelativePath(string $path): bool

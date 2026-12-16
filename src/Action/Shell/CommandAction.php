@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -17,20 +19,18 @@ use Symfony\Component\Process\Process;
 
 class CommandAction extends BaseAction
 {
-    private readonly string $command;
-
     private readonly bool $suppressOutput;
 
     private readonly bool $stopOnError;
 
-    private readonly ?int $timeout;
-
-    public function __construct(string $command, ?bool $suppressOutput = null, ?bool $stopOnError = null, ?int $timeout = null)
-    {
-        $this->command        = $command;
+    public function __construct(
+        private readonly string $command,
+        ?bool $suppressOutput = null,
+        ?bool $stopOnError = null,
+        private readonly ?int $timeout = null
+    ) {
         $this->suppressOutput = $suppressOutput ?? false;
         $this->stopOnError    = $stopOnError    ?? true;
-        $this->timeout        = $timeout;
     }
 
     /**
@@ -50,7 +50,7 @@ class CommandAction extends BaseAction
 
         $callback = null;
         if (!$this->suppressOutput) {
-            $callback = static function ($type, $buffer) use ($console): void {
+            $callback = static function (string $type, string $buffer) use ($console): void {
                 $decorator = ['', ''];
                 if (Process::ERR === $type) {
                     $decorator = ['<error>', '</error>'];
@@ -60,11 +60,7 @@ class CommandAction extends BaseAction
             };
         }
 
-        $process = Process::fromShellCommandline($command);
-
-        if (null !== $timeout = $this->timeout) {
-            $process->setTimeout($timeout);
-        }
+        $process = Process::fromShellCommandline($command, timeout: $this->timeout);
 
         $process->run($callback);
 

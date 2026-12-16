@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -47,14 +49,12 @@ final class TagPersister implements Persister
         $versions = $this->getVersionFromTags($tags, $context);
 
         if ($this->versionedBranch) {
-            $branchVersions = $this->getPrefixedVersions($context, $versions);
-
-            if ([] !== $branchVersions) {
-                $versions = $branchVersions;
-            }
+            $versions = $this->getBranchVersions($context, $versions);
         }
 
-        \assert([] !== $versions);
+        if ([] === $versions) {
+            throw new NoReleaseFoundException(\sprintf('No release found for branch [%s]', $context->getVersionControl()->getCurrentBranch()));
+        }
 
         return array_pop($versions);
     }
@@ -119,14 +119,7 @@ final class TagPersister implements Persister
     {
         $validator = new TagValidator($versionRegex, $this->getTagPrefix($context));
 
-        $validTags = [];
-        foreach ($context->getVersionControl()->getTags() as $tag) {
-            if ($validator->isValid($tag)) {
-                $validTags[] = $tag;
-            }
-        }
-
-        return $validTags;
+        return array_values(array_filter($context->getVersionControl()->getTags(), $validator->isValid(...)));
     }
 
     private function generatePrefix(string $userTag, Context $context): string
@@ -134,13 +127,11 @@ final class TagPersister implements Persister
         preg_match_all('/\{([^\}]*)\}/', $userTag, $placeHolders);
 
         foreach ($placeHolders[1] as $pos => $placeHolder) {
-            if ('branch-name' === $placeHolder) {
-                $replacement = $context->getVersionControl()->getCurrentBranch();
-            } elseif ('date' === $placeHolder) {
-                $replacement = date('Y-m-d');
-            } else {
-                throw new RelazyException(\sprintf('There is no rules to process the prefix placeholder [%s]', $placeHolder));
-            }
+            $replacement = match ($placeHolder) {
+                'branch-name' => $context->getVersionControl()->getCurrentBranch(),
+                'date'        => date('Y-m-d'),
+                default       => throw new RelazyException(\sprintf('There is no rules to process the prefix placeholder [%s]', $placeHolder)),
+            };
 
             $userTag = str_replace($placeHolders[0][$pos], $replacement, $userTag);
         }
@@ -149,21 +140,32 @@ final class TagPersister implements Persister
     }
 
     /**
-     * @param string[] $versions
+     * Versions of a versioned branch (e.g. `0.4.x`), or the older ones when it has no release yet.
+     *
+     * @param string[] $versions sorted ascending
      *
      * @return string[]
      */
-    private function getPrefixedVersions(Context $context, array $versions): array
+    private function getBranchVersions(Context $context, array $versions): array
     {
-        $currentBranch = $context->getVersionControl()->getCurrentBranch();
-        $branchPrefix  = preg_replace('/^(\d+(?:\.\d)?(?:\.\d)?\.?).*/', '$1', $currentBranch) ?? '';
-
-        if ('' === $currentBranch) {
-            return [];
+        if (1 !== preg_match('/^(\d+(?:\.\d+){0,2})(?!\.?\d)/', $context->getVersionControl()->getCurrentBranch(), $match)) {
+            return $versions;
         }
 
-        return array_filter($versions, static function ($version) use ($branchPrefix) {
-            return str_starts_with($version, $branchPrefix);
-        });
+        $branchVersion = $match[1];
+
+        $branchVersions = array_filter(
+            $versions,
+            static fn (string $version): bool => $version === $branchVersion || str_starts_with($version, $branchVersion.'.')
+        );
+
+        if ([] !== $branchVersions) {
+            return array_values($branchVersions);
+        }
+
+        return array_values(array_filter(
+            $versions,
+            static fn (string $version): bool => version_compare($version, $branchVersion, '<')
+        ));
     }
 }

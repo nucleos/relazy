@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -46,7 +48,7 @@ final class AddTopFormatter implements Formatter
     ): array {
         $pos = 0;
 
-        if (null === $comment) {
+        if (null !== $comment) {
             array_splice($lines, $pos, 0, [$comment, '']);
         }
 
@@ -56,7 +58,6 @@ final class AddTopFormatter implements Formatter
 
         array_splice($lines, $pos, 0, [$version, str_repeat('-', \strlen($version)), '']);
 
-        // @phpstan-ignore-next-line
         return $lines;
     }
 

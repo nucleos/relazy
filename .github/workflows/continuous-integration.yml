@@ -13,6 +13,45 @@ jobs:
     uses: "nucleos/actions/.github/workflows/continuous-integration.yml@main"
     with:
       PHP_EXTENSIONS: "mbstring, json, mongodb"
-      SYMFONY_VERSIONS: "7.2"
+      PHP_VERSIONS: "8.5,8.6"
+      SYMFONY_VERSIONS: "8.2"
     secrets:
       CODECOV_TOKEN: "${{ secrets.CODECOV_TOKEN }}"
+
+  architecture:
+    name: 'Architecture (Deptrac)'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Checkout'
+        uses: actions/checkout@v7
+
+      - name: 'Setup PHP'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+          coverage: none
+
+      - name: 'Check architecture'
+        run: make deptrac
+
+  mutation:
+    name: 'Mutation testing (Infection)'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Checkout'
+        uses: actions/checkout@v7
+
+      - name: 'Setup PHP'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer
+          coverage: xdebug
+          ini-values: phar.readonly=0
+
+      - name: 'Install dependencies'
+        run: composer install --no-interaction --prefer-dist
+
+      - name: 'Run Infection'
+        run: make infection

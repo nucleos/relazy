@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * (c) Christian Gripp <mail@core23.de>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Nucleos\Relazy\Tests\VersionControl;
+
+use Nucleos\Relazy\Exception\RelazyException;
+use Nucleos\Relazy\VersionControl\Git;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
+
+#[CoversClass(Git::class)]
+final class GitTest extends TestCase
+{
+    private string $dir;
+
+    private string $previousDir;
+
+    protected function setUp(): void
+    {
+        $this->previousDir = (string) getcwd();
+        $this->dir         = sys_get_temp_dir().'/relazy-git-'.bin2hex(random_bytes(4));
+        mkdir($this->dir);
+        chdir($this->dir);
+
+        $this->git('init -q -b main');
+        $this->git('config user.email test@example.com');
+        $this->git('config user.name Test');
+        $this->git('config commit.gpgsign false');
+        $this->git('config tag.gpgsign false');
+        file_put_contents('a.txt', "a\n");
+        $this->git('add a.txt');
+        $this->git('commit -q -m initial');
+    }
+
+    protected function tearDown(): void
+    {
+        chdir($this->previousDir);
+        (new Process(['rm', '-rf', $this->dir]))->run();
+    }
+
+    #[Test]
+    public function currentBranch(): void
+    {
+        $git = new Git();
+
+        self::assertSame('main', $git->getCurrentBranch());
+        self::assertFalse($git->isDetached());
+    }
+
+    #[Test]
+    public function detachedHeadHasNoBranch(): void
+    {
+        $this->git('checkout -q --detach');
+
+        $git = new Git();
+
+        self::assertSame('', $git->getCurrentBranch());
+        self::assertTrue($git->isDetached());
+    }
+
+    #[Test]
+    public function publishChangesOnDetachedHead(): void
+    {
+        $this->git('checkout -q --detach');
+
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Not currently on any branch');
+
+        (new Git())->publishChanges();
+    }
+
+    #[Test]
+    public function tags(): void
+    {
+        $git = new Git();
+        $git->createTag('1.0.0');
+        $git->createTag('1.1.0');
+
+        self::assertSame(['1.0.0', '1.1.0'], $git->getTags());
+    }
+
+    #[Test]
+    public function localModifications(): void
+    {
+        $git = new Git();
+        self::assertSame([], $git->getLocalModifications());
+
+        file_put_contents('b.txt', "b\n");
+
+        self::assertSame(['?? b.txt'], $git->getLocalModifications());
+    }
+
+    #[Test]
+    public function saveWorkingCopyCommitsOnlyGivenFiles(): void
+    {
+        file_put_contents('b.txt', "b\n");
+        file_put_contents('c.txt', "c\n");
+
+        (new Git())->saveWorkingCopy('add b', ['b.txt']);
+
+        self::assertSame(['?? c.txt'], (new Git())->getLocalModifications());
+        self::assertStringContainsString('add b', $this->git('log -1 --format=%s'));
+    }
+
+    #[Test]
+    public function saveWorkingCopyRequiresFiles(): void
+    {
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('No files given to commit');
+
+        (new Git())->saveWorkingCopy('msg', []);
+    }
+
+    #[Test]
+    public function modificationsSinceTag(): void
+    {
+        $git = new Git();
+        $git->createTag('1.0.0');
+
+        file_put_contents('a.txt', "changed\n");
+        file_put_contents('b.txt', "b\n");
+        $git->saveWorkingCopy('second', ['a.txt', 'b.txt']);
+
+        $modifications = $git->getAllModificationsSince('1.0.0', false);
+
+        self::assertCount(1, $modifications);
+        self::assertStringContainsString('second', $modifications[0]);
+        self::assertSame(['a.txt' => 'M', 'b.txt' => 'A'], $git->getModifiedFilesSince('1.0.0'));
+    }
+
+    #[Test]
+    public function noMergeCommitsOption(): void
+    {
+        $git = new Git();
+        $git->createTag('1.0.0');
+        $this->git('checkout -q -b feature');
+        file_put_contents('f.txt', "f\n");
+        $this->git('add f.txt');
+        $this->git('commit -q -m feature');
+        $this->git('checkout -q main');
+        file_put_contents('m.txt', "m\n");
+        $this->git('add m.txt');
+        $this->git('commit -q -m mainline');
+        $this->git('merge -q --no-ff -m merged feature');
+
+        $all     = array_filter($git->getAllModificationsSince('1.0.0', false), static fn (string $l): bool => '' !== $l);
+        $noMerge = array_filter($git->getAllModificationsSince('1.0.0', false, true), static fn (string $l): bool => '' !== $l);
+
+        self::assertCount(3, $all);
+        self::assertCount(2, $noMerge);
+    }
+
+    #[Test]
+    public function dryRunSkipsWritingCommands(): void
+    {
+        $git = new Git(dryRun: true);
+        $git->createTag('1.0.0');
+        file_put_contents('b.txt', "b\n");
+        $git->saveWorkingCopy('msg', ['b.txt']);
+        $git->publishTag('1.0.0');
+        $git->publishChanges();
+
+        self::assertSame([], (new Git())->getTags());
+        self::assertSame(['?? b.txt'], (new Git())->getLocalModifications());
+    }
+
+    #[Test]
+    public function publish(): void
+    {
+        $remote = $this->dir.'-remote';
+        (new Process(['git', 'init', '-q', '--bare', $remote]))->mustRun();
+        $this->git('remote add origin '.escapeshellarg($remote));
+
+        $git = new Git();
+        $git->createTag('1.0.0');
+        $git->publishTag('1.0.0');
+        $git->publishChanges();
+
+        $tags = (new Process(['git', '--git-dir', $remote, 'tag']))->mustRun()->getOutput();
+        $refs = (new Process(['git', '--git-dir', $remote, 'branch']))->mustRun()->getOutput();
+        (new Process(['rm', '-rf', $remote]))->run();
+
+        self::assertSame("1.0.0\n", $tags);
+        self::assertStringContainsString('main', $refs);
+    }
+
+    #[Test]
+    public function failingCommand(): void
+    {
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Error while executing git command: git log --oneline');
+
+        (new Git())->getAllModificationsSince('does-not-exist');
+    }
+
+    #[Test]
+    public function signedTagUsesSignFlag(): void
+    {
+        $this->expectException(RelazyException::class);
+
+        $this->git('config gpg.program /bin/false');
+        (new Git(signTag: true))->createTag('1.0.0');
+    }
+
+    #[Test]
+    public function signedCommitUsesSignFlag(): void
+    {
+        file_put_contents('b.txt', "b\n");
+        $this->git('config gpg.program /bin/false');
+
+        $this->expectException(RelazyException::class);
+
+        (new Git(signCommit: true))->saveWorkingCopy('msg', ['b.txt']);
+    }
+
+    private function git(string $command): string
+    {
+        $process = Process::fromShellCommandline('git '.$command);
+        $process->mustRun();
+
+        return $process->getOutput();
+    }
+}

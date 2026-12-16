@@ -11,6 +11,7 @@ relazy
 
 [![Continuous Integration](https://github.com/nucleos/relazy/actions/workflows/continuous-integration.yml/badge.svg?event=push)](https://github.com/nucleos/relazy/actions?query=workflow%3A"Continuous+Integration"+event%3Apush)
 [![Code Coverage](https://codecov.io/gh/nucleos/relazy/graph/badge.svg)](https://codecov.io/gh/nucleos/relazy)
+[![Mutation Testing](https://img.shields.io/badge/mutation%20testing-Infection-blue)](https://infection.github.io/)
 
 Relazy is the lazy release tool. You describe once how your project is released, and `relazy release`
 does the rest:
@@ -26,7 +27,7 @@ Relazy was inspired by [RMT](https://github.com/liip/RMT), but has been heavily 
 Requirements
 ------------
 
-* PHP 8.3 or newer
+* PHP 8.5 or newer
 * Git, if you want to use tags or any of the version control actions
 
 Installation
@@ -63,7 +64,8 @@ Run it with `php relazy.phar`, or make it executable with `chmod +x relazy.phar`
 Quick start
 -----------
 
-1. Create a `.relazy.php` file in your project root that returns a `RelazyConfig`:
+1. Create a `.relazy.php` file in your project root that returns a `RelazyConfig`. `vendor/bin/relazy init` writes
+   a default one, or start from this:
 
    ```php
    <?php
@@ -125,7 +127,7 @@ Options:
 | `--label=<label>` | Pre-release label for `SemanticGenerator` (`rc`, `beta`, `alpha`, `none`)   |
 | `--comment=<text>`| Release comment, asked by `ChangelogPersister` and `Changelog\UpdateAction` |
 | `--confirm-first` | Confirm the first release when no previous version exists                   |
-| `--auto-publish`  | Answer the confirmation of `PublishAction` with yes                         |
+| `--auto-publish`  | Publish with `PublishAction` without asking; required with `--no-interaction` |
 | `--remote=<name>` | Remote used by `PublishAction` when `askRemoteName` is enabled              |
 
 Which options exist depends on your configuration; `vendor/bin/relazy release --help` lists them.
@@ -136,14 +138,21 @@ Example for a non-interactive patch release:
 vendor/bin/relazy release --type=patch --no-interaction
 ```
 
+Without `--auto-publish`, `PublishAction` does not publish in non-interactive mode.
+
 ### `current`
 
-Shows the current version.
+Shows the current version. If the next version can be determined without questions (e.g. `SemanticGenerator`
+with a fixed `type`), it is suggested as well.
 
 | Option      | Description                          |
 |-------------|--------------------------------------|
 | `--raw`     | Print only the version               |
 | `--vcs-tag` | Also print the associated VCS tag    |
+
+### `init`
+
+Writes a default `.relazy.php` into the current directory. `--force` overwrites an existing file.
 
 ### `changes`
 
@@ -192,7 +201,7 @@ If `type` or `label` are set in the configuration, relazy does not ask for them.
 | `Version\Persister\TagPersister`        | Stores the version as a VCS tag. Arguments: `tagPrefix`, `tagPattern`, `versionedBranch` |
 | `Version\Persister\ChangelogPersister`  | Stores the version in a changelog file. Argument: `location` (default `CHANGELOG`)  |
 
-`tagPrefix` may contain `{branch-name}`, which is replaced with the current branch.
+`tagPrefix` may contain `{branch-name}` (current branch) and `{date}` (`Y-m-d`).
 
 ### Changelog formatters
 
@@ -213,9 +222,10 @@ All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits 
 | `VersionControl\CheckWorkingCopyAction`      | Fails if the working copy has uncommitted changes                       |
 | `VersionControl\LastChangesAction`           | Shows the changes since the last release                                |
 | `VersionControl\CurrentVersionAction`        | Shows the current version                                               |
-| `VersionControl\CommitAction`                | Commits changes. Arguments: `commitMessage` (supports `%version%`), `filter` (files to add) |
-| `VersionControl\TagAction`                   | Creates a tag for the new version                                       |
+| `VersionControl\CommitAction`                | Commits the files changed by relazy. Arguments: `commitMessage` (supports `%version%`), `filter` (additional files) |
+| `VersionControl\TagAction`                   | Creates a tag for the new version; not allowed together with `TagPersister` |
 | `VersionControl\PublishAction`               | Pushes commits and tags. Arguments: `remoteName`, `askConfirmation`, `askRemoteName` |
+| `Changelog\ChangelogPreviewAction`           | Shows the changelog entry of the next release. Argument: `excludeMergeCommits` |
 | `Changelog\UpdateAction`                     | Writes the new version and the commit list into a changelog. Arguments: `file`, `dumpCommits`, `excludeMergeCommits` |
 | `Composer\ValidateAction`                    | Runs `composer validate`. Argument: `composer` (binary)                 |
 | `Composer\OutdatedAction`                    | Runs `composer outdated`. Argument: `composer` (binary)                 |
@@ -331,6 +341,7 @@ return (new RelazyConfig(new Git()))
         new StabilityCheckAction(),
         new OutdatedAction(),
         new LastChangesAction(),
+        new ChangelogPreviewAction(),
         new CurrentVersionAction(),
     ])
     ->preReleaseActions([
