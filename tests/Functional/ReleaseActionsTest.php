@@ -197,6 +197,40 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame([], $remote->tags());
     }
 
+    #[Test]
+    public function publishNeedsConsentWithoutInteraction(): void
+    {
+        $remote     = $this->createBareRepository();
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
+        $repository->addRemote('origin', $remote);
+        $this->writeConfig($repository, 'patch', postReleaseActions: [
+            self::create(PublishAction::class, remoteName: 'origin'),
+        ]);
+
+        $tester = $this->release();
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertContains('1.0.1', $repository->tags());
+        self::assertSame([], $remote->tags());
+        self::assertSame([], $remote->branches());
+    }
+
+    #[Test]
+    public function publishWithConsentWithoutInteraction(): void
+    {
+        $remote     = $this->createBareRepository();
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
+        $repository->addRemote('origin', $remote);
+        $this->writeConfig($repository, 'patch', postReleaseActions: [
+            self::create(PublishAction::class, remoteName: 'origin'),
+        ]);
+
+        $tester = $this->release(['auto-publish' => true]);
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(['1.0.1'], $remote->tags());
+    }
+
     private function read(GitRepository $repository, string $file): string
     {
         return (string) file_get_contents($repository->path.'/'.$file);

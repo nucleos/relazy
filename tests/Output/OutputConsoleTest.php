@@ -108,6 +108,15 @@ final class OutputConsoleTest extends TestCase
     }
 
     #[Test]
+    public function confirmWithoutInteractionIsDeclined(): void
+    {
+        $test = new TestConsole("y\n");
+        $test->input->setInteractive(false);
+
+        self::assertFalse($test->console->confirm('Sure?'));
+    }
+
+    #[Test]
     public function askQuestion(): void
     {
         $request = new InteractionRequest('type', InteractionType::CHOICE, [
