@@ -32,8 +32,7 @@ as a dev-dependency. Just go to your project's root directory and execute:
 composer require --dev nucleos/relazy
 ```
 
-Then you must need to create a `.relazy.php` config file to run the `relazy` executable script in your project's
-root folder.
+Then create a `.relazy.php` config file in your project's root folder. `./relazy init` writes a default one.
 
 ```
 ./relazy

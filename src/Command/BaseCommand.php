@@ -123,13 +123,13 @@ abstract class BaseCommand extends Command
         $configFile = $this->getConfigFilePath();
 
         if (null === $configFile || !is_file($configFile)) {
-            throw new RelazyException(\sprintf('Impossible to locate the config file at %s.', $configFile));
+            throw new RelazyException(\sprintf('Impossible to locate the config file at %s.', $this->getProjectRootDir().\DIRECTORY_SEPARATOR.self::CONFIG_FILE));
         }
 
         try {
             $config = require $configFile;
-        } catch (Exception) {
-            $config = null;
+        } catch (Exception $e) {
+            throw new RelazyException(\sprintf('Impossible to load config file (%s): %s', $configFile, $e->getMessage()), 0, $e);
         }
 
         if (!$config instanceof RelazyConfig) {

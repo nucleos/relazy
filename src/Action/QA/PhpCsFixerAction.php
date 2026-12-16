@@ -19,7 +19,7 @@ final class PhpCsFixerAction extends AbstractQualityToolAction
     {
         parent::__construct(
             $command          ?? 'vendor/bin/php-cs-fixer',
-            $parameter        ?? 'analyse --verbose --no-interaction',
+            $parameter        ?? 'fix --dry-run --diff --verbose --no-interaction',
             $expectedExitCode ?? 0,
             $timeout,
             'php-cs-fixer failed'
@@ -28,10 +28,12 @@ final class PhpCsFixerAction extends AbstractQualityToolAction
 
     protected function buildCommand(Context $context): string
     {
-        if ($context->isDryRun()) {
-            return ' --dry-run';
+        $command = parent::buildCommand($context);
+
+        if ($context->isDryRun() && !str_contains($command, '--dry-run')) {
+            $command .= ' --dry-run';
         }
 
-        return parent::buildCommand($context);
+        return $command;
     }
 }

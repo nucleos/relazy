@@ -13,6 +13,7 @@ namespace Nucleos\Relazy;
 
 use Nucleos\Relazy\Command\ChangesCommand;
 use Nucleos\Relazy\Command\CurrentCommand;
+use Nucleos\Relazy\Command\InitCommand;
 use Nucleos\Relazy\Command\ReleaseCommand;
 use Symfony\Component\Console\Application as BaseApplication;
 
@@ -24,6 +25,7 @@ final class Application extends BaseApplication
     {
         parent::__construct('relazy - The lazy release tool', self::RELAZY_VERSION);
 
+        $this->addCommand(new InitCommand());
         $this->addCommand(new ReleaseCommand());
         $this->addCommand(new CurrentCommand());
         $this->addCommand(new ChangesCommand());
