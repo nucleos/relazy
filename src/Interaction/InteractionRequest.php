@@ -18,11 +18,25 @@ use Symfony\Component\Console\Input\InputOption;
 
 /**
  * Define a user information request.
+ *
+ * @phpstan-type Options array{
+ *     description: string,
+ *     choices: array<string>,
+ *     choices_shortcuts: array<string, string>,
+ *     command_argument: bool,
+ *     command_shortcut: string|array<string>|null,
+ *     interactive: bool,
+ *     default: bool|float|int|string|null,
+ *     interactive_help: string,
+ *     interactive_help_shortcut: string,
+ *     hidden_answer: bool,
+ *     optional: bool
+ * }
  */
 final class InteractionRequest
 {
     /**
-     * @var array<string, mixed>
+     * @var Options
      */
     private static array $defaults   = [
         'description'               => '',
@@ -41,7 +55,7 @@ final class InteractionRequest
     private readonly string $name;
 
     /**
-     * @var array<string, mixed>
+     * @var Options
      */
     private array $options;
 
@@ -68,7 +82,9 @@ final class InteractionRequest
             $options['default'] = false;
         }
 
-        $this->options = array_merge(self::$defaults, $options);
+        /** @var Options $merged */
+        $merged        = array_merge(self::$defaults, $options);
+        $this->options = $merged;
     }
 
     public function getName(): string
@@ -81,9 +97,47 @@ final class InteractionRequest
         return $this->type;
     }
 
+    /**
+     * @template K of key-of<Options>
+     *
+     * @param K $name
+     *
+     * @return Options[K]
+     */
     public function getOption(string $name): mixed
     {
         return $this->options[$name];
+    }
+
+    public function getDescription(): string
+    {
+        return $this->options['description'];
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getChoices(): array
+    {
+        return $this->options['choices'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getChoiceShortcuts(): array
+    {
+        return $this->options['choices_shortcuts'];
+    }
+
+    public function getDefault(): bool|float|int|string|null
+    {
+        return $this->options['default'];
+    }
+
+    public function isHiddenAnswer(): bool
+    {
+        return true === $this->options['hidden_answer'];
     }
 
     public function isAvailableAsCommandOption(): bool
@@ -174,7 +228,7 @@ final class InteractionRequest
 
     private function validateYesNo(mixed $value): string
     {
-        $answer = \is_bool($value) ? ($value ? 'y' : 'n') : strtolower(substr((string) $value, 0, 1));
+        $answer = \is_bool($value) ? ($value ? 'y' : 'n') : strtolower(substr(\is_scalar($value) ? (string) $value : '', 0, 1));
 
         if ('y' !== $answer && 'n' !== $answer) {
             throw new InvalidArgumentException("Must be 'y' or 'n'");
@@ -189,7 +243,7 @@ final class InteractionRequest
             return $value;
         }
 
-        return match (strtolower(trim((string) $value))) {
+        return match (strtolower(trim(\is_scalar($value) ? (string) $value : ''))) {
             'y', 'yes', 'true', '1'     => true,
             'n', 'no', 'false', '0', '' => false,
             default                     => throw new InvalidArgumentException("Must be 'y' or 'n'"),

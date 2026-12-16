@@ -50,7 +50,7 @@ class CommandAction extends BaseAction
 
         $callback = null;
         if (!$this->suppressOutput) {
-            $callback = static function ($type, $buffer) use ($console): void {
+            $callback = static function (string $type, string $buffer) use ($console): void {
                 $decorator = ['', ''];
                 if (Process::ERR === $type) {
                     $decorator = ['<error>', '</error>'];

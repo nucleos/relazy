@@ -144,7 +144,7 @@ abstract class BaseCommand extends Command
 
     private function getProjectRootDir(): string
     {
-        if (\defined('RELAZY_ROOT_DIR')) {
+        if (\defined('RELAZY_ROOT_DIR') && \is_string(RELAZY_ROOT_DIR)) {
             return RELAZY_ROOT_DIR;
         }
 
