@@ -3,6 +3,7 @@
     "description": "Development tools that do not conflict the project dependencies",
     "type": "project",
     "require-dev": {
+        "deptrac/deptrac": "^4.0",
         "friendsofphp/php-cs-fixer": "^3.16",
         "maglnet/composer-require-checker": "^4.6",
         "matthiasnoback/symfony-dependency-injection-test": "^6.0",
