@@ -107,15 +107,18 @@ abstract class BaseCommand extends Command
         $config    = $this->getConfig();
         $generator = $config->getGenerator();
 
-        $context                   = new Context($this->informationCollector, $config->getVersionControl(), $this->getProjectRootDir());
-        $context->versionGenerator = $generator;
-        $context->versionPersister = $config->getPersister();
-        $context->formatter        = $config->getFormatter();
-        $context->setInitialVersion($generator->getInitialVersion());
-        $context->setVersionRegexPattern($generator->getValidationRegex());
-        $context->setCurrentVersion($this->getCurrentVersion($context));
+        $context = new Context(
+            $this->informationCollector,
+            $config->getVersionControl(),
+            $this->getProjectRootDir(),
+            $generator,
+            $config->getPersister(),
+            $config->getFormatter(),
+            $generator->getInitialVersion(),
+            $generator->getValidationRegex()
+        );
 
-        return $context;
+        return $context->withCurrentVersion($this->getCurrentVersion($context));
     }
 
     private function loadConfig(): RelazyConfig

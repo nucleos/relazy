@@ -11,9 +11,11 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Version\Generator;
 
+use Nucleos\Relazy\Changelog\Formatter\Formatter;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Interaction\InteractionCollector;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
+use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,8 +25,7 @@ final class SemanticGeneratorTest extends TestCase
     #[DataProvider('provideSuggestNextVersionCases')]
     public function testSuggestNextVersion(SemanticGenerator $generator, string $current, ?string $expected): void
     {
-        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
-        $context->setCurrentVersion($current);
+        $context = self::createContext($current);
 
         self::assertSame($expected, $generator->suggestNextVersion($context));
     }
@@ -41,5 +42,18 @@ final class SemanticGeneratorTest extends TestCase
         yield 'type is asked' => [new SemanticGenerator(), '1.2.3', null];
 
         yield 'label is asked' => [new SemanticGenerator(allowLabel: true, type: 'patch'), '1.2.3', null];
+    }
+
+    private static function createContext(string $current): Context
+    {
+        return new Context(
+            new InteractionCollector(),
+            new Noop(),
+            '/tmp',
+            new SemanticGenerator(),
+            self::createStub(Persister::class),
+            self::createStub(Formatter::class),
+            currentVersion: $current
+        );
     }
 }

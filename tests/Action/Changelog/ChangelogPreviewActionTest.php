@@ -17,6 +17,7 @@ use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Interaction\InteractionCollection;
 use Nucleos\Relazy\Output\Console;
+use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\TestCase;
@@ -98,11 +99,13 @@ final class ChangelogPreviewActionTest extends TestCase
 
     private function createContext(VersionControl $vcs, Persister $persister, Formatter $formatter): Context
     {
-        $context = new Context(self::createStub(InteractionCollection::class), $vcs, __DIR__);
-
-        $context->versionPersister = $persister;
-        $context->formatter        = $formatter;
-
-        return $context;
+        return new Context(
+            self::createStub(InteractionCollection::class),
+            $vcs,
+            __DIR__,
+            self::createStub(Generator::class),
+            $persister,
+            $formatter
+        );
     }
 }
