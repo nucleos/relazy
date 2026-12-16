@@ -14,6 +14,7 @@ namespace Nucleos\Relazy\Command;
 use Nucleos\Relazy\Config\RelazyConfig;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
+use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Output\Console;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -66,8 +67,23 @@ final class CurrentCommand extends BaseCommand
             }
 
             $console->writeLine($msg);
+
+            $next = $this->suggestNextVersion($context, $config);
+
+            if (null !== $next) {
+                $console->writeLine(\sprintf('Suggested next release is: <green>%s</green>', $next));
+            }
         }
 
         return Command::SUCCESS;
+    }
+
+    private function suggestNextVersion(Context $context, RelazyConfig $config): ?string
+    {
+        try {
+            return $config->getGenerator()->suggestNextVersion($context);
+        } catch (RelazyException) {
+            return null;
+        }
     }
 }

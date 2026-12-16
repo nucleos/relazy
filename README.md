@@ -102,7 +102,7 @@ Here is an example output:
 
 The `release` command provides the main behavior of the tool, additional some extra commands are available:
 
-* `current` will show your project current version number (alias version)
+* `current` will show your project current version number (alias version) and, if it can be determined without interaction (e.g. a fixed release type in the generator), a suggestion for the next one
 * `changes` display the changes that will be incorporated in the next release
 
 Configuration
