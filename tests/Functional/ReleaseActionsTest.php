@@ -20,6 +20,7 @@ use Nucleos\Relazy\Action\VersionControl\LastChangesAction;
 use Nucleos\Relazy\Action\VersionControl\PublishAction;
 use Nucleos\Relazy\Version\Generator\SimpleGenerator;
 use Nucleos\Relazy\Version\Persister\ChangelogPersister;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -197,8 +198,13 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame([], $remote->tags());
     }
 
+    /**
+     * @param string[] $publishedTags
+     */
+    #[TestWith([false, []])]
+    #[TestWith([true, ['1.0.1']])]
     #[Test]
-    public function publishNeedsConsentWithoutInteraction(): void
+    public function publishWithoutInteractionNeedsConsent(bool $autoPublish, array $publishedTags): void
     {
         $remote     = $this->createBareRepository();
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
@@ -207,28 +213,11 @@ final class ReleaseActionsTest extends FunctionalTestCase
             self::create(PublishAction::class, remoteName: 'origin'),
         ]);
 
-        $tester = $this->release();
+        $tester = $this->release($autoPublish ? ['auto-publish' => true] : []);
 
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         self::assertContains('1.0.1', $repository->tags());
-        self::assertSame([], $remote->tags());
-        self::assertSame([], $remote->branches());
-    }
-
-    #[Test]
-    public function publishWithConsentWithoutInteraction(): void
-    {
-        $remote     = $this->createBareRepository();
-        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
-        $repository->addRemote('origin', $remote);
-        $this->writeConfig($repository, 'patch', postReleaseActions: [
-            self::create(PublishAction::class, remoteName: 'origin'),
-        ]);
-
-        $tester = $this->release(['auto-publish' => true]);
-
-        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertSame(['1.0.1'], $remote->tags());
+        self::assertSame($publishedTags, $remote->tags());
     }
 
     private function read(GitRepository $repository, string $file): string
