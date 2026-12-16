@@ -59,7 +59,7 @@ final class PublishAction extends BaseAction implements InteractionRequestAware
         $vcs         = $context->getVersionControl();
 
         $vcs->publishChanges($remote);
-        $vcs->publishTag($context->getVersionPersister()->getTagFromVersion($nextVersion, $context), $remote);
+        $vcs->publishTag($context->versionPersister->getTagFromVersion($nextVersion, $context), $remote);
     }
 
     public function getInteractionRequest(): array

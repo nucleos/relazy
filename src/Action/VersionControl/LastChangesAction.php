@@ -21,7 +21,7 @@ final class LastChangesAction extends BaseAction
     public function execute(Context $context, Console $console): void
     {
         try {
-            $currentVersionTag = $context->getVersionPersister()->getCurrentVersionTag($context);
+            $currentVersionTag = $context->versionPersister->getCurrentVersionTag($context);
 
             $modifications = $context->getVersionControl()->getAllModificationsSince($currentVersionTag);
 

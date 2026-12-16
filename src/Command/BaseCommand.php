@@ -79,7 +79,7 @@ abstract class BaseCommand extends Command
     protected function getCurrentVersion(Context $context): string
     {
         try {
-            $currentVersion = $context->getVersionPersister()->getCurrentVersion($context);
+            $currentVersion = $context->versionPersister->getCurrentVersion($context);
         } catch (NoReleaseFoundException) {
             $currentVersion = $context->getInitialVersion();
         }
@@ -107,10 +107,10 @@ abstract class BaseCommand extends Command
         $config    = $this->getConfig();
         $generator = $config->getGenerator();
 
-        $context = new Context($this->informationCollector, $config->getVersionControl(), $this->getProjectRootDir());
-        $context->setVersionGenerator($generator);
-        $context->setVersionPersister($config->getPersister());
-        $context->setFormatter($config->getFormatter());
+        $context                   = new Context($this->informationCollector, $config->getVersionControl(), $this->getProjectRootDir());
+        $context->versionGenerator = $generator;
+        $context->versionPersister = $config->getPersister();
+        $context->formatter        = $config->getFormatter();
         $context->setInitialVersion($generator->getInitialVersion());
         $context->setVersionRegexPattern($generator->getValidationRegex());
         $context->setCurrentVersion($this->getCurrentVersion($context));

@@ -28,7 +28,7 @@ final class TagAction extends BaseAction
         }
 
         $context->getVersionControl()->createTag(
-            $context->getVersionPersister()->getTagFromVersion($nextVersion, $context)
+            $context->versionPersister->getTagFromVersion($nextVersion, $context)
         );
     }
 }

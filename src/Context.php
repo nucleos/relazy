@@ -20,11 +20,11 @@ use Nucleos\Relazy\VersionControl\VersionControl;
 
 final class Context
 {
-    private Generator $versionGenerator;
+    public Generator $versionGenerator;
 
-    private Persister $versionPersister;
+    public Persister $versionPersister;
 
-    private Formatter $formatter;
+    public Formatter $formatter;
 
     private bool $dryRun = false;
 
@@ -48,36 +48,6 @@ final class Context
         private readonly VersionControl $versionControl,
         private readonly string $projectRoot
     ) {}
-
-    public function getVersionGenerator(): Generator
-    {
-        return $this->versionGenerator;
-    }
-
-    public function setVersionGenerator(Generator $versionGenerator): void
-    {
-        $this->versionGenerator = $versionGenerator;
-    }
-
-    public function getVersionPersister(): Persister
-    {
-        return $this->versionPersister;
-    }
-
-    public function setVersionPersister(Persister $versionPersister): void
-    {
-        $this->versionPersister = $versionPersister;
-    }
-
-    public function getFormatter(): Formatter
-    {
-        return $this->formatter;
-    }
-
-    public function setFormatter(Formatter $formatter): void
-    {
-        $this->formatter = $formatter;
-    }
 
     public function getInitialVersion(): ?string
     {
