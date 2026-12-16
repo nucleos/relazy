@@ -151,6 +151,16 @@ final class CurrentCommandTest extends TestCase
         (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
     }
 
+    public function testConfigFileWithSyntaxError(): void
+    {
+        $this->createProject('syntax error');
+
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Impossible to load config file');
+
+        (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
+    }
+
     private function useGenerator(string $generator): void
     {
         $config = (string) file_get_contents('.relazy.php');

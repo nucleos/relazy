@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Command;
 
-use Exception;
 use Nucleos\Relazy\Config\RelazyConfig;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\CommandOrderException;
@@ -23,6 +22,7 @@ use Nucleos\Relazy\Output\OutputConsole;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * Wrapper/helper around Symfony command.
@@ -131,7 +131,7 @@ abstract class BaseCommand extends Command
 
         try {
             $config = require $configFile;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             throw new RelazyException(\sprintf('Impossible to load config file (%s): %s', $configFile, $e->getMessage()), 0, $e);
         }
 
