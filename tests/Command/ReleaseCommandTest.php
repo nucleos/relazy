@@ -165,6 +165,31 @@ PHP);
         self::assertContains('1.0.1', explode("\n", $this->git('tag')));
     }
 
+    public function testNonInteractiveReleaseWithoutOptionalComment(): void
+    {
+        $this->createProjectConfig(<<<'PHP'
+use Nucleos\Relazy\Action\Changelog\UpdateAction;
+use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
+use Nucleos\Relazy\Config\RelazyConfig;
+use Nucleos\Relazy\Version\Generator\SemanticGenerator;
+use Nucleos\Relazy\Version\Persister\TagPersister;
+use Nucleos\Relazy\VersionControl\Git;
+
+return (new RelazyConfig(new Git()))
+    ->versionGenerator(new SemanticGenerator(type: 'patch'))
+    ->versionPersister(new TagPersister(versionedBranch: false))
+    ->formatter(new SimpleFormatter())
+    ->preReleaseActions([new UpdateAction(dumpCommits: false)])
+;
+PHP);
+        $this->git('tag 1.0.0');
+
+        $tester = new CommandTester(CommandFactory::attach(new ReleaseCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute([], ['interactive' => false]), $tester->getDisplay());
+        self::assertStringContainsString('1.0.1', (string) file_get_contents('CHANGELOG'));
+    }
+
     private function createProjectConfig(string $body): void
     {
         file_put_contents('.relazy.php', "<?php\n\n".$body);
