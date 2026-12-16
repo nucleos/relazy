@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Functional;
 
+use Nucleos\Relazy\Action\Changelog\UpdateAction;
+use Nucleos\Relazy\Action\VersionControl\CommitAction;
 use Nucleos\Relazy\Application;
 use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
@@ -163,5 +165,16 @@ abstract class FunctionalTestCase extends TestCase
         }
 
         return $this->runCommand('release', $options);
+    }
+
+    /**
+     * @return string[]
+     */
+    final protected function changelogActions(?bool $dumpCommits = null, ?bool $excludeMergeCommits = null, ?string $file = null): array
+    {
+        return [
+            self::create(UpdateAction::class, dumpCommits: $dumpCommits, excludeMergeCommits: $excludeMergeCommits, file: $file),
+            self::create(CommitAction::class, filter: [$file ?? 'CHANGELOG']),
+        ];
     }
 }

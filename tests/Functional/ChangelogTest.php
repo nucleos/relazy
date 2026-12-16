@@ -11,8 +11,6 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Functional;
 
-use Nucleos\Relazy\Action\Changelog\UpdateAction;
-use Nucleos\Relazy\Action\VersionControl\CommitAction;
 use Nucleos\Relazy\Changelog\Formatter\AddTopFormatter;
 use Nucleos\Relazy\Changelog\Formatter\MarkdownFormatter;
 use Nucleos\Relazy\Changelog\Formatter\PrefixGroupFormatter;
@@ -178,14 +176,6 @@ final class ChangelogTest extends FunctionalTestCase
         yield 'markdown' => [self::create(MarkdownFormatter::class), 'Version **1.1**', true];
 
         yield 'semantic' => [self::create(SemanticFormatter::class), 'Version 1.1', true];
-    }
-
-    private function changelogActions(?bool $dumpCommits = null, ?bool $excludeMergeCommits = null, ?string $file = null): array
-    {
-        return [
-            self::create(UpdateAction::class, dumpCommits: $dumpCommits, excludeMergeCommits: $excludeMergeCommits, file: $file),
-            self::create(CommitAction::class, filter: [$file ?? 'CHANGELOG']),
-        ];
     }
 
     private function read(GitRepository $repository, string $file): string

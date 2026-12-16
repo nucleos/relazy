@@ -183,17 +183,6 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertSame($repository->revision('HEAD'), $repository->revision('1.1.0'));
     }
 
-    /**
-     * @return string[]
-     */
-    private function changelogActions(?bool $dumpCommits = null, ?bool $excludeMergeCommits = null, ?string $file = null): array
-    {
-        return [
-            self::create(UpdateAction::class, dumpCommits: $dumpCommits, excludeMergeCommits: $excludeMergeCommits, file: $file),
-            self::create(CommitAction::class, filter: [$file ?? 'CHANGELOG']),
-        ];
-    }
-
     private function read(GitRepository $repository, string $file): string
     {
         return (string) file_get_contents($repository->path.'/'.$file);
