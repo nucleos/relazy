@@ -60,11 +60,7 @@ class CommandAction extends BaseAction
             };
         }
 
-        $process = Process::fromShellCommandline($command);
-
-        if (null !== $timeout = $this->timeout) {
-            $process->setTimeout($timeout);
-        }
+        $process = Process::fromShellCommandline($command, timeout: $this->timeout);
 
         $process->run($callback);
 

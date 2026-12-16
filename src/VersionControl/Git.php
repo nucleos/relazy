@@ -121,7 +121,8 @@ final class Git implements VersionControl
             }
         }
 
-        $process = Process::fromShellCommandline(\sprintf('git %s', $command));
+        // No timeout: push and signing may wait for credentials or a passphrase.
+        $process = Process::fromShellCommandline(\sprintf('git %s', $command), timeout: null);
         $process->run();
 
         if (!$process->isSuccessful()) {
