@@ -177,6 +177,10 @@ Configuration
 | `startupActions([])`       | no       | Run at startup, before any question is asked                      |
 | `preReleaseActions([])`    | no       | Run after the questions, before the version is persisted          |
 | `postReleaseActions([])`   | no       | Run after the version is persisted                                |
+| `failureActions([])`       | no       | Run when generating, the pre-release actions, persisting or the post-release actions fail |
+
+A failing failure action is reported and does not hide the original error, which actions can read with
+`Context::getFailure()`.
 
 ### Version control
 

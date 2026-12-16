@@ -53,6 +53,7 @@ final class RelazyConfigTest extends TestCase
         $startup   = self::createStub(Action::class);
         $pre       = self::createStub(Action::class);
         $post      = self::createStub(Action::class);
+        $failure   = self::createStub(Action::class);
 
         $config = new RelazyConfig();
 
@@ -62,6 +63,7 @@ final class RelazyConfigTest extends TestCase
         self::assertSame($config, $config->startupActions([$startup]));
         self::assertSame($config, $config->preReleaseActions([$pre]));
         self::assertSame($config, $config->postReleaseActions([$post]));
+        self::assertSame($config, $config->failureActions([$failure]));
 
         self::assertSame($generator, $config->getGenerator());
         self::assertSame($persister, $config->getPersister());
@@ -69,6 +71,7 @@ final class RelazyConfigTest extends TestCase
         self::assertSame([$startup], $config->getStartupActions());
         self::assertSame([$pre], $config->getPreReleaseActions());
         self::assertSame([$post], $config->getPostReleaseActions());
+        self::assertSame([$failure], $config->getFailureActions());
     }
 
     #[Test]
@@ -79,6 +82,7 @@ final class RelazyConfigTest extends TestCase
         self::assertSame([], $config->getStartupActions());
         self::assertSame([], $config->getPreReleaseActions());
         self::assertSame([], $config->getPostReleaseActions());
+        self::assertSame([], $config->getFailureActions());
     }
 
     #[Test]

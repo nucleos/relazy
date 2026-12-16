@@ -29,6 +29,38 @@ use PHPUnit\Framework\Attributes\TestWith;
  */
 final class ReleaseActionsTest extends FunctionalTestCase
 {
+    #[TestWith(['exit 3', true])]
+    #[TestWith(['echo ok', false])]
+    #[Test]
+    public function failureActionsRunOnlyWhenReleaseFails(string $preReleaseCommand, bool $fails): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
+        $this->writeConfig(
+            $repository,
+            'patch',
+            preReleaseActions: [self::create(CommandAction::class, command: $preReleaseCommand)],
+            failureActions: [
+                self::create(CommandAction::class, command: 'echo failure-one'),
+                self::create(CommandAction::class, command: 'exit 1'),
+                self::create(CommandAction::class, command: 'echo failure-two'),
+            ],
+        );
+
+        $tester  = $this->release();
+        $display = $tester->getDisplay();
+
+        if ($fails) {
+            self::assertNotSame(0, $tester->getStatusCode());
+            self::assertStringContainsString('failure-one', $display);
+            self::assertStringContainsString('failure-two', $display);
+            self::assertNotContains('1.0.1', $repository->tags());
+        } else {
+            self::assertSame(0, $tester->getStatusCode(), $display);
+            self::assertStringNotContainsString('failure-one', $display);
+            self::assertContains('1.0.1', $repository->tags());
+        }
+    }
+
     #[Test]
     public function commitWithoutModificationIsSkipped(): void
     {
