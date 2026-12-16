@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -13,8 +15,8 @@ use Exception;
 use Nucleos\Relazy\Action\Action;
 use Nucleos\Relazy\Config\RelazyConfig;
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
+use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Interaction\InteractionType;
@@ -39,7 +41,11 @@ final class ReleaseCommand extends BaseCommand
         $this->setHelp('The <comment>release</comment> interactive task must be used to create a new version of a project');
         $this->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'Execute all steps without changing anything');
 
-        $this->loadInformationCollector();
+        try {
+            $this->loadInformationCollector();
+        } catch (RelazyException) {
+            // Without a valid config no options can be derived; execute() reports the config error.
+        }
 
         foreach ($this->informationCollector->getCommandOptions() as $option) {
             $this->getDefinition()->addOption($option);
@@ -89,6 +95,12 @@ final class ReleaseCommand extends BaseCommand
         Context $context,
         RelazyConfig $config
     ): int {
+        if (true !== $this->informationCollector->getValue(self::CONFIRM_FIRST, true)) {
+            $console->writeError('Release aborted: the first release was not confirmed (use --confirm-first)');
+
+            return Command::FAILURE;
+        }
+
         $context->setDryRun(true === $input->getOption(self::DRY_RUN));
 
         $newVersion = $config->getGenerator()->generateNextVersion($context);
@@ -115,21 +127,6 @@ final class ReleaseCommand extends BaseCommand
         $this->executeActions($console, $config->getPostReleaseActions(), 'Post-Release');
 
         return Command::SUCCESS;
-    }
-
-    protected function getCurrentVersion(Context $context): string
-    {
-        try {
-            $currentVersion = $context->getVersionPersister()->getCurrentVersion($context);
-        } catch (NoReleaseFoundException $e) {
-            $currentVersion = $context->getInitialVersion();
-        }
-
-        if (null === $currentVersion) {
-            throw CommandOrderException::forField('current version');
-        }
-
-        return $currentVersion;
     }
 
     /**

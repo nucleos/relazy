@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -9,25 +11,10 @@
 
 namespace Nucleos\Relazy\Action\Composer;
 
-use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandException;
-use Nucleos\Relazy\Output\Console;
-
-final class ValidateAction extends AbstractAction
+final class ValidateAction extends AbstractComposerCommandAction
 {
-    private readonly string $composer;
-
-    public function __construct(?string $composer = null)
+    protected function getSubCommand(): string
     {
-        $this->composer = $composer ?? 'composer';
-    }
-
-    public function execute(Context $context, Console $console): void
-    {
-        $process = $this->executeCommand($console, $this->composer.' validate');
-
-        if (0 !== $process->getExitCode()) {
-            throw new CommandException(\sprintf('%s is invalid', self::COMPOSER_JSON_FILE));
-        }
+        return 'validate';
     }
 }

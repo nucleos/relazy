@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -23,7 +25,7 @@ final class CurrentVersionAction extends BaseAction
 
             $console->writeLine(\sprintf('<yellow>%s</yellow>', $currentVersion));
         } catch (Exception $e) {
-            $console->writeWarning('No modification found: '.$e->getMessage());
+            $console->writeWarning('Could not determine current version: '.$e->getMessage());
         }
     }
 }

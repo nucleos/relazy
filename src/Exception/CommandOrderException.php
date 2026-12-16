@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -13,6 +15,6 @@ class CommandOrderException extends CommandException
 {
     public static function forField(string $field): self
     {
-        throw new self(\sprintf('The %s is not set. Maybe you have an action ordering issue.', $field));
+        return new self(\sprintf('The %s is not set. Maybe you have an action ordering issue.', $field));
     }
 }

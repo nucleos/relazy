@@ -1,0 +1,94 @@
+deptrac:
+  paths:
+    - ./src
+
+  layers:
+    - name: Exception
+      collectors:
+        - type: directory
+          value: src/Exception/.*
+    - name: VersionControl
+      collectors:
+        - type: directory
+          value: src/VersionControl/.*
+    - name: Interaction
+      collectors:
+        - type: directory
+          value: src/Interaction/.*
+    - name: Output
+      collectors:
+        - type: directory
+          value: src/Output/.*
+    - name: Changelog
+      collectors:
+        - type: directory
+          value: src/Changelog/.*
+    - name: Version
+      collectors:
+        - type: directory
+          value: src/Version/.*
+    - name: Context
+      collectors:
+        - type: classLike
+          value: ^Nucleos\\Relazy\\Context$
+    - name: Action
+      collectors:
+        - type: directory
+          value: src/Action/.*
+    - name: Config
+      collectors:
+        - type: directory
+          value: src/Config/.*
+    - name: Command
+      collectors:
+        - type: directory
+          value: src/Command/.*
+    - name: Application
+      collectors:
+        - type: classLike
+          value: ^Nucleos\\Relazy\\Application$
+
+  ruleset:
+    Exception: ~
+    VersionControl:
+      - Exception
+    Interaction:
+      - Exception
+    Output:
+      - Interaction
+    Changelog:
+      - Exception
+      - Version
+    Version:
+      - Changelog
+      - Context
+      - Exception
+      - Interaction
+    Context:
+      - Changelog
+      - Exception
+      - Interaction
+      - Version
+      - VersionControl
+    Action:
+      - Changelog
+      - Context
+      - Exception
+      - Interaction
+      - Output
+      - Version
+    Config:
+      - Action
+      - Changelog
+      - Exception
+      - Version
+      - VersionControl
+    Command:
+      - Action
+      - Config
+      - Context
+      - Exception
+      - Interaction
+      - Output
+    Application:
+      - Command

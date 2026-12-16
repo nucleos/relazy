@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -12,7 +14,6 @@ namespace Nucleos\Relazy\Action\Changelog;
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Changelog\ChangelogManager;
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
@@ -46,7 +47,7 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
     {
         $extraLines = [];
 
-        if (true === $this->dumpCommits) {
+        if ($this->dumpCommits) {
             try {
                 $extraLines = $context->getVersionControl()->getAllModificationsSince(
                     $context->getVersionPersister()->getCurrentVersionTag($context),
@@ -55,8 +56,6 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
                 );
             } catch (NoReleaseFoundException) {
                 $console->writeWarning('No commits dumped as this is the first release');
-
-                return;
             }
         }
 
@@ -66,19 +65,19 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
             return;
         }
 
-        $nextVersion = $context->getNextVersion();
+        $nextVersion = $context->requireNextVersion();
 
-        if (null === $nextVersion) {
-            throw CommandOrderException::forField('next version');
-        }
+        $type = $context->getInformationCollection()->getValue(self::TYPE, null);
 
         $manager = new ChangelogManager($this->file, $context->getFormatter());
         $manager->update(
             $nextVersion,
             $context->getInformationCollection()->getValue(self::COMMENT),
-            ReleaseType::tryFrom($context->getInformationCollection()->getValue(self::TYPE, null)),
+            null === $type ? null : ReleaseType::tryFrom($type),
             $extraLines
         );
+
+        $context->addModifiedFile($this->file);
     }
 
     public function getInteractionRequest(): array

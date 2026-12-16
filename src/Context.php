@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -10,6 +12,7 @@
 namespace Nucleos\Relazy;
 
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
+use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Interaction\InteractionCollection;
 use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Persister\Persister;
@@ -17,12 +20,6 @@ use Nucleos\Relazy\VersionControl\VersionControl;
 
 final class Context
 {
-    private readonly InteractionCollection $interactionCollection;
-
-    private readonly VersionControl $versionControl;
-
-    private readonly string $projectRoot;
-
     private Generator $versionGenerator;
 
     private Persister $versionPersister;
@@ -41,12 +38,16 @@ final class Context
 
     private ?string $versionRegexPattern = null;
 
-    public function __construct(InteractionCollection $interactionCollection, VersionControl $vcs, string $projectRoot)
-    {
-        $this->interactionCollection = $interactionCollection;
-        $this->versionControl        = $vcs;
-        $this->projectRoot           = $projectRoot;
-    }
+    /**
+     * @var array<string, true>
+     */
+    private array $modifiedFiles = [];
+
+    public function __construct(
+        private readonly InteractionCollection $interactionCollection,
+        private readonly VersionControl $versionControl,
+        private readonly string $projectRoot
+    ) {}
 
     public function getVersionGenerator(): Generator
     {
@@ -128,6 +129,14 @@ final class Context
         return $this->currentVersion;
     }
 
+    /**
+     * @throws CommandOrderException
+     */
+    public function requireCurrentVersion(): string
+    {
+        return $this->currentVersion ?? throw CommandOrderException::forField('current version');
+    }
+
     public function setCurrentVersion(?string $currentVersion): void
     {
         $this->currentVersion = $currentVersion;
@@ -138,9 +147,30 @@ final class Context
         return $this->nextVersion;
     }
 
+    /**
+     * @throws CommandOrderException
+     */
+    public function requireNextVersion(): string
+    {
+        return $this->nextVersion ?? throw CommandOrderException::forField('next version');
+    }
+
     public function setNextVersion(?string $nextVersion): void
     {
         $this->nextVersion = $nextVersion;
+    }
+
+    public function addModifiedFile(string $file): void
+    {
+        $this->modifiedFiles[$file] = true;
+    }
+
+    /**
+     * @return string[] files changed by relazy actions
+     */
+    public function getModifiedFiles(): array
+    {
+        return array_map('strval', array_keys($this->modifiedFiles));
     }
 
     public function getProjectRoot(): string

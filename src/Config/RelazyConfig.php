@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -115,7 +117,7 @@ class RelazyConfig
     public function getPersister(): Persister
     {
         if (null === $this->persister) {
-            throw new RelazyException('No generator was defined in your configuration file');
+            throw new RelazyException('No persister was defined in your configuration file');
         }
 
         return $this->persister;

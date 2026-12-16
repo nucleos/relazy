@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -11,26 +13,14 @@ namespace Nucleos\Relazy\Version\Persister;
 
 final class TagValidator
 {
-    public string $regex;
-
-    public string $tagPrefix;
-
-    public function __construct(string $regex, string $tagPrefix = '')
-    {
-        $this->regex     = $regex;
-        $this->tagPrefix = $tagPrefix;
-    }
+    public function __construct(
+        public string $regex,
+        public string $tagPrefix = ''
+    ) {}
 
     public function isValid(string $tag): bool
     {
-        if ('' === $this->tagPrefix) {
-            return 1 === preg_match('/^'.$this->regex.'$/', substr($tag, \strlen($this->tagPrefix)));
-        }
-
-        if (str_starts_with($tag, $this->tagPrefix)) {
-            return 1 === preg_match('/^'.$this->regex.'$/', substr($tag, \strlen($this->tagPrefix)));
-        }
-
-        return false;
+        return str_starts_with($tag, $this->tagPrefix)
+            && 1 === preg_match('/^'.$this->regex.'$/', substr($tag, \strlen($this->tagPrefix)));
     }
 }
