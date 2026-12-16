@@ -131,11 +131,10 @@ final class InteractionRequest
     public function validate(mixed $value): mixed
     {
         return match ($this->type) {
-            InteractionType::CHOICE => $this->validateChoice($value),
-            InteractionType::TEXT   => $this->validateText($value),
+            InteractionType::CHOICE       => $this->validateChoice($value),
+            InteractionType::TEXT         => $this->validateText($value),
             InteractionType::YES_NO       => $this->validateYesNo($value),
             InteractionType::CONFIRMATION => $this->validateConfirmation($value),
-            default                       => $value,
         };
     }
 

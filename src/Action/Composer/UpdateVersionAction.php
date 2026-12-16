@@ -35,7 +35,7 @@ final class UpdateVersionAction extends AbstractAction
 
         $fileContent = preg_replace(
             '/("version"\s*:\s*)"[^"]*"/',
-            '${1}"'.addcslashes($newVersion, '\\$').'"',
+            '${1}"'.addcslashes($newVersion, '\$').'"',
             $this->getRawContent(),
             1,
             $count
