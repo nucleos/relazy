@@ -3,7 +3,7 @@ relazy
 
 [![Latest Stable Version](https://poser.pugx.org/nucleos/relazy/v/stable)](https://packagist.org/packages/nucleos/relazy)
 [![Latest Unstable Version](https://poser.pugx.org/nucleos/relazy/v/unstable)](https://packagist.org/packages/nucleos/relazy)
-[![License](https://poser.pugx.org/nucleos/relazy/license)](LICENSE.md)
+[![License](https://poser.pugx.org/nucleos/relazy/license)](LICENSE)
 
 [![Total Downloads](https://poser.pugx.org/nucleos/relazy/downloads)](https://packagist.org/packages/nucleos/relazy)
 [![Monthly Downloads](https://poser.pugx.org/nucleos/relazy/d/monthly)](https://packagist.org/packages/nucleos/relazy)
@@ -12,252 +12,300 @@ relazy
 [![Continuous Integration](https://github.com/nucleos/relazy/actions/workflows/continuous-integration.yml/badge.svg?event=push)](https://github.com/nucleos/relazy/actions?query=workflow%3A"Continuous+Integration"+event%3Apush)
 [![Code Coverage](https://codecov.io/gh/nucleos/relazy/graph/badge.svg)](https://codecov.io/gh/nucleos/relazy)
 
-Relazy is a handy tool to help releasing new versions of your software. You can define the type
-of version generator you want to use (e.g. semantic versioning), where you want to store
-the version (e.g. in a changelog file or as a VCS tag) and a list of actions that should be
-executed before or after the release of a new version.
+Relazy is the lazy release tool. You describe once how your project is released, and `relazy release`
+does the rest:
 
-This project was originally inspired by the [RMT](https://github.com/liip/RMT) project, but with some major refactoring
-and more modern approach (e.g. PHP config with autocompletion).
+* how the next version number is generated (e.g. semantic versioning),
+* where the version is stored (a VCS tag or a changelog file),
+* which actions run before and after the release (checks, tests, changelog updates, commits, pushing).
+
+The configuration is plain PHP, so your IDE gives you autocompletion and type checks.
+
+Relazy was inspired by [RMT](https://github.com/liip/RMT), but has been heavily refactored.
+
+Requirements
+------------
+
+* PHP 8.3 or newer
+* Git, if you want to use tags or any of the version control actions
 
 Installation
 ------------
 
-### Option 1: As a development dependency of your project
+### As a development dependency (recommended)
 
-In order to use relazy in your project you should use [Composer](https://getcomposer.org/) to install it
-as a dev-dependency. Just go to your project's root directory and execute:
-
-```
+```bash
 composer require --dev nucleos/relazy
 ```
 
-Then you must need to create a `.relazy.php` config file to run the `relazy` executable script in your project's
-root folder.
+The executable is then available as `vendor/bin/relazy`.
 
-```
-./relazy
-```
+### As a global Composer package
 
-Once there, your best option is to pick one of the [configuration examples](#configuration-examples) below
-and adapt it to your needs.
-
-### Option 2: As a global Composer installation
-
-You can add relazy to your global `composer.json` and have it available globally for all your projects. Therefor
-just run the following command:
-
-```
+```bash
 composer global require nucleos/relazy
 ```
 
-Make sure you have `~/.composer/vendor/bin/` in your $PATH.
+Make sure the global Composer bin directory is in your `$PATH`. You can print it with
+`composer global config bin-dir --absolute`.
 
-### Option 3: As a Phar file
+### As a Phar file
 
-Relazy can be installed through [phar-composer](https://github.com/clue/phar-composer/), which needs to
-be [installed](https://github.com/clue/phar-composer/#install) therefor. This useful tool allows you to create runnable
-Phar files from Composer packages.
+Build a Phar with [phar-composer](https://github.com/clue/phar-composer/):
 
-If you have phar-composer installed, you can run:
-
-```
-phar-composer install nucleos/relazy
-```
-
-and have phar-composer build and install the Phar file to your `$PATH`, which then allows you to run it simply as `relazy`
-from the command line, or you can run
-
-```
+```bash
 phar-composer build nucleos/relazy
 ```
 
-and copy the resulting Phar file manually to where you need it. Either make the Phar file executable
-via `chmod +x relazy.phar` and execute it directly `./relazy.phar` or run it by invoking it through PHP
-via `php relazy.phar`.
+Run it with `php relazy.phar`, or make it executable with `chmod +x relazy.phar`.
+`phar-composer install nucleos/relazy` builds the Phar and installs it to your `$PATH` in one step.
 
-For the usage substitute relazy with whatever variant you have decided to use.
+Quick start
+-----------
+
+1. Create a `.relazy.php` file in your project root that returns a `RelazyConfig`:
+
+   ```php
+   <?php
+
+   use Nucleos\Relazy\Action\VersionControl\CheckWorkingCopyAction;
+   use Nucleos\Relazy\Action\VersionControl\LastChangesAction;
+   use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
+   use Nucleos\Relazy\Config\RelazyConfig;
+   use Nucleos\Relazy\Version\Generator\SemanticGenerator;
+   use Nucleos\Relazy\Version\Persister\TagPersister;
+   use Nucleos\Relazy\VersionControl\Git;
+
+   return (new RelazyConfig(new Git()))
+       ->versionGenerator(new SemanticGenerator())
+       ->versionPersister(new TagPersister())
+       ->formatter(new SemanticFormatter())
+       ->startupActions([
+           new CheckWorkingCopyAction(),
+           new LastChangesAction(),
+       ])
+   ;
+   ```
+
+2. Run a dry run to see what would happen:
+
+   ```bash
+   vendor/bin/relazy release --dry-run
+   ```
+
+3. Release:
+
+   ```bash
+   vendor/bin/relazy release
+   ```
+
+Relazy always runs from the directory that contains `.relazy.php`, so call it from your project root.
 
 Usage
 -----
-Using relazy is very straightforward, just run the command:
 
+### `release`
+
+Creates a new version. The command runs these steps in order:
+
+1. Run the startup actions.
+2. Ask the open questions (release type, comment, …). Each question is also available as a command option,
+   so the release can run without interaction.
+3. Generate the next version number.
+4. Run the pre-release actions.
+5. Persist the new version (e.g. create the tag).
+6. Run the post-release actions.
+
+Options:
+
+| Option            | Description                                                                 |
+|-------------------|-----------------------------------------------------------------------------|
+| `--dry-run`       | Run all steps without changing anything                                     |
+| `--type=<type>`   | Release type for `SemanticGenerator`: `major`, `minor` or `patch`           |
+| `--label=<label>` | Pre-release label for `SemanticGenerator` (`rc`, `beta`, `alpha`, `none`)   |
+| `--comment=<text>`| Release comment, asked by `ChangelogPersister` and `Changelog\UpdateAction` |
+| `--confirm-first` | Confirm the first release when no previous version exists                   |
+| `--auto-publish`  | Answer the confirmation of `PublishAction` with yes                         |
+| `--remote=<name>` | Remote used by `PublishAction` when `askRemoteName` is enabled              |
+
+Which options exist depends on your configuration; `vendor/bin/relazy release --help` lists them.
+
+Example for a non-interactive patch release:
+
+```bash
+vendor/bin/relazy release --type=patch --no-interaction
 ```
-./relazy release
-```
 
-Relazy will then execute the following tasks:
+### `current`
 
-1. Execute the startup actions
-2. Ask the user to answer potentials questions
-3. Execute the pre-release actions
-4. Release
-    * Generate a new version number
-    * Persist the new version number
-5. Execute the post-release actions
+Shows the current version.
 
-Here is an example output:
+| Option      | Description                          |
+|-------------|--------------------------------------|
+| `--raw`     | Print only the version               |
+| `--vcs-tag` | Also print the associated VCS tag    |
 
-### Additional commands
+### `changes`
 
-The `release` command provides the main behavior of the tool, additional some extra commands are available:
+Lists the changes since the last release.
 
-* `current` will show your project current version number (alias version)
-* `changes` display the changes that will be incorporated in the next release
+| Option                    | Description                           |
+|---------------------------|---------------------------------------|
+| `--files`                 | List the modified files instead       |
+| `--exclude-merge-commits` | Leave merge commits out of the list   |
 
 Configuration
 -------------
 
-All relazy configurations have to be done in `.relazy.php`. The file is divided in the following elements:
+`.relazy.php` must return a `Nucleos\Relazy\Config\RelazyConfig` instance:
 
-* `vcs`: The type of VCS you are using, can be `Git` or `Noop`
-* `startupActions`: A list `[]` of actions that will be executed just after startup without user interaction
-* `preReleaseActions`: A list `[]` of actions that will be executed before the release process
-* `versionGenerator`: The generator to use to create a new version (mandatory)
-* `versionPersister`: The persister to use to store the versions (mandatory)
-* `postReleaseActions`: A list `[]` of actions that will be executed after the release
+| Method                     | Required | Description                                                       |
+|----------------------------|----------|-------------------------------------------------------------------|
+| `new RelazyConfig($vcs)`   | no       | Version control: `new Git()` or nothing (defaults to `Noop`)      |
+| `versionGenerator()`       | yes      | Generates the next version number                                 |
+| `versionPersister()`       | yes      | Reads the current and stores the new version                      |
+| `formatter()`              | yes      | Formats changelog entries                                         |
+| `startupActions([])`       | no       | Run at startup, before any question is asked                      |
+| `preReleaseActions([])`    | no       | Run after the questions, before the version is persisted          |
+| `postReleaseActions([])`   | no       | Run after the version is persisted                                |
 
-All entries of this config work the same. You have to specify the class you want to handle the action. Example:
+### Version control
+
+| Class                            | Description                                                          |
+|----------------------------------|----------------------------------------------------------------------|
+| `VersionControl\Git`             | Arguments: `signCommit`, `signTag` (GPG sign commits and tags)       |
+| `VersionControl\Noop`            | No version control; use it together with `ChangelogPersister`        |
+
+### Version generators
+
+| Class                                | Description                                                                                  |
+|--------------------------------------|----------------------------------------------------------------------------------------------|
+| `Version\Generator\SemanticGenerator`| [Semantic versioning](https://semver.org/), starts at `0.0.0`. Arguments: `type`, `allowLabel`, `label` |
+| `Version\Generator\SimpleGenerator`  | Plain incrementing integer, starts at `0`                                                    |
+
+If `type` or `label` are set in the configuration, relazy does not ask for them.
+
+### Version persisters
+
+| Class                                   | Description                                                                         |
+|-----------------------------------------|-------------------------------------------------------------------------------------|
+| `Version\Persister\TagPersister`        | Stores the version as a VCS tag. Arguments: `tagPrefix`, `tagPattern`, `versionedBranch` |
+| `Version\Persister\ChangelogPersister`  | Stores the version in a changelog file. Argument: `location` (default `CHANGELOG`)  |
+
+`tagPrefix` may contain `{branch-name}`, which is replaced with the current branch.
+
+### Changelog formatters
+
+| Class                                       | Description                                                                 |
+|---------------------------------------------|-----------------------------------------------------------------------------|
+| `Changelog\Formatter\SimpleFormatter`       | One line per release (date, version, comment), newest first                 |
+| `Changelog\Formatter\SemanticFormatter`     | Entries grouped by semantic version                                         |
+| `Changelog\Formatter\MarkdownFormatter`     | Like `SemanticFormatter`, in Markdown                                       |
+| `Changelog\Formatter\AddTopFormatter`       | Adds a version heading above changelog entries you recorded by hand         |
+| `Changelog\Formatter\PrefixGroupFormatter`  | Groups commits by their message prefix. Arguments: `defaultGroup`, `groups`, `ignorePrefixes` |
+
+### Actions
+
+All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits or tags skip that step with `--dry-run`.
+
+| Action                                       | Description                                                             |
+|----------------------------------------------|-------------------------------------------------------------------------|
+| `VersionControl\CheckWorkingCopyAction`      | Fails if the working copy has uncommitted changes                       |
+| `VersionControl\LastChangesAction`           | Shows the changes since the last release                                |
+| `VersionControl\CurrentVersionAction`        | Shows the current version                                               |
+| `VersionControl\CommitAction`                | Commits changes. Arguments: `commitMessage` (supports `%version%`), `filter` (files to add) |
+| `VersionControl\TagAction`                   | Creates a tag for the new version                                       |
+| `VersionControl\PublishAction`               | Pushes commits and tags. Arguments: `remoteName`, `askConfirmation`, `askRemoteName` |
+| `Changelog\UpdateAction`                     | Writes the new version and the commit list into a changelog. Arguments: `file`, `dumpCommits`, `excludeMergeCommits` |
+| `Composer\ValidateAction`                    | Runs `composer validate`. Argument: `composer` (binary)                 |
+| `Composer\OutdatedAction`                    | Runs `composer outdated`. Argument: `composer` (binary)                 |
+| `Composer\StabilityCheckAction`              | Checks `minimum-stability`. Argument: `stability` (default `stable`)    |
+| `Composer\DependencyStabilityCheckAction`    | Fails on dependencies with unstable versions. Arguments: `allowList`, `ignoreList` |
+| `Composer\UpdateVersionAction`               | Writes the new version into `composer.json`                             |
+| `Filesystem\FilesUpdateAction`               | Replaces the version in files. Argument: `files` (file => pattern with `%version%`) |
+| `Phar\BuildPackageAction`                    | Builds a Phar. Arguments: `destination`, `packageName`, …               |
+| `QA\PhpunitAction`, `QA\PhpstanAction`, `QA\PsalmAction`, `QA\PhpCsFixerAction` | Run the tool and fail on errors. Arguments: `command`, `parameter`, `expectedExitCode`, `timeout` |
+| `Shell\CommandAction`                        | Runs any shell command. Arguments: `command`, `suppressOutput`, `stopOnError`, `timeout` |
+
+### Custom classes
+
+Generators, persisters, formatters and actions are plain objects. Implement the matching interface and pass an
+instance to the configuration:
+
+* `Nucleos\Relazy\Action\Action` (or extend `Nucleos\Relazy\Action\BaseAction`)
+* `Nucleos\Relazy\Version\Generator\Generator`
+* `Nucleos\Relazy\Version\Persister\Persister`
+* `Nucleos\Relazy\Changelog\Formatter\Formatter`
+
+To ask the user for input, additionally implement `Nucleos\Relazy\Interaction\InteractionRequestAware`.
 
 ```php
-use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
-use Nucleos\Relazy\Config\RelazyConfig;
-use Nucleos\Relazy\Version\Generator\SimpleGenerator;
-use Nucleos\Relazy\Version\Persister\TagPersister;
-use Nucleos\Relazy\VersionControl\Git;
-
 return (new RelazyConfig(new Git()))
-    ->versionGenerator(new SimpleGenerator())
-    ->versionPersister(new TagPersister(tagPrefix: 'v_'))
+    ->versionGenerator(new SemanticGenerator())
+    ->versionPersister(new TagPersister())
     ->formatter(new SemanticFormatter())
-    // ...
-;
-```
-
-Extend it
----------
-
-Relazy is providing some existing actions, generators, and persisters. If needed you can add your own by creating a PHP
-script in your project, and referencing it in the configuration:
-
-```php
-use Nucleos\Relazy\Config\RelazyConfig;
-use Nucleos\Relazy\VersionControl\Git;
-
-return (new RelazyConfig(new Git()))
-    ->versionGenerator(new \Acme\CustomGenerator())
-    // ...
+    ->preReleaseActions([
+        new \Acme\Release\BuildAssetsAction(),
+    ])
 ;
 ```
 
 Configuration examples
 ----------------------
-Most of the time, it will be easier for you to pick up an example below and adapt it to your needs.
 
-### No VCS, changelog updater only
+The `use` statements are left out below; all classes are in the `Nucleos\Relazy` namespace as listed above.
+
+### Changelog file only, without VCS
 
 ```php
-use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
-use Nucleos\Relazy\Config\RelazyConfig;
-use Nucleos\Relazy\Version\Generator\SimpleGenerator;
-use Nucleos\Relazy\Version\Persister\ChangelogPersister;
-use Nucleos\Relazy\VersionControl\Noop;
-
 return (new RelazyConfig())
-    ->versionGenerator(new SimpleGenerator())
+    ->versionGenerator(new SemanticGenerator())
     ->versionPersister(new ChangelogPersister())
     ->formatter(new SemanticFormatter())
-    // ...
 ;
 ```
 
-### Using Git tags, simple versioning and startup actions
+### Git tags with prefix and Composer checks
 
 ```php
-new Nucleos\Relazy\Action\VersionControl\CheckWorkingCopyAction;
-new Nucleos\Relazy\Action\VersionControl\LastChangesAction;
-use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
-use Nucleos\Relazy\Config\RelazyConfig;
-use Nucleos\Relazy\Version\Generator\SimpleGenerator;
-use Nucleos\Relazy\Version\Persister\ChangelogPersister;
-use Nucleos\Relazy\VersionControl\Git;
-
 return (new RelazyConfig(new Git()))
-    ->versionGenerator(new SimpleGenerator())
-    ->versionPersister(new ChangelogPersister())
+    ->versionGenerator(new SemanticGenerator())
+    ->versionPersister(new TagPersister(tagPrefix: 'v'))
     ->formatter(new SemanticFormatter())
     ->startupActions([
         new CheckWorkingCopyAction(),
-        new DisplayLastChanges(),
-    ])
-;
-```
-
-### Using Git tags, simple versioning and startup actions
-
-```php
-use Nucleos\Relazy\Action\Composer\ValidateAction;
-use Nucleos\Relazy\Action\Composer\StabilityCheckAction;
-use Nucleos\Relazy\Action\Composer\DependencyStabilityCheckAction;
-use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
-use Nucleos\Relazy\Config\RelazyConfig;
-use Nucleos\Relazy\Version\Generator\SimpleGenerator;
-use Nucleos\Relazy\Version\Persister\TagPersister;
-use Nucleos\Relazy\VersionControl\Git;
-
-return (new RelazyConfig(new Git(signCommit: true, signTag: true)))
-    ->versionGenerator(new SimpleGenerator())
-    ->versionPersister(new TagPersister())
-    ->startupActions([
         new ValidateAction(),
         new StabilityCheckAction(),
         new DependencyStabilityCheckAction(allowList: [
-            'symfony/console',
-            'phpunit/phpunit' => 'require-dev',
+            ['symfony/console'],
+            ['phpunit/phpunit', 'require-dev'],
         ]),
     ])
 ;
 ```
 
-### Using Git tags, simple versioning and startup actions, and gpg sign commit and tags
+Each `allowList` entry is `[package]` to allow it in all sections, or `[package, section]` to allow it only in
+`require` or `require-dev`.
+
+### Signed release with tests, changelog, version files and push
 
 ```php
-new Nucleos\Relazy\Action\VersionControl\CheckWorkingCopyAction;
-new Nucleos\Relazy\Action\VersionControl\LastChangesAction;
-use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
-use Nucleos\Relazy\Config\RelazyConfig;
-use Nucleos\Relazy\Version\Generator\SimpleGenerator;
-use Nucleos\Relazy\Version\Persister\ChangelogPersister;
-use Nucleos\Relazy\VersionControl\Git;
-
-return (new RelazyConfig(new Git(signCommit: true, signTag: true)))
-    ->versionGenerator(new SimpleGenerator())
-    ->versionPersister(new ChangelogPersister())
-    ->startupActions([
-        new CheckWorkingCopyAction(),
-        new DisplayLastChanges(),
-    ])
-;
-```
-
-### Using Git tags with prefix, semantic versioning, updating two files and pushing automatically
-
-```php
-use Nucleos\Relazy\Action\Filesystem\FilesUpdateAction;
-use Nucleos\Relazy\Action\VersionControl\PublishAction;
-use Nucleos\Relazy\Config\RelazyConfig;
-use Nucleos\Relazy\Version\Generator\SemanticGenerator;
-use Nucleos\Relazy\Version\Persister\TagPersister;
-use Nucleos\Relazy\VersionControl\Git;
-
 return (new RelazyConfig(new Git(signCommit: true, signTag: true)))
     ->versionGenerator(new SemanticGenerator())
-    ->versionPersister(new TagPersister(tagPrefix: 'v_'))
+    ->versionPersister(new TagPersister(tagPrefix: 'v'))
+    ->formatter(new MarkdownFormatter())
+    ->startupActions([
+        new CheckWorkingCopyAction(),
+        new LastChangesAction(),
+    ])
     ->preReleaseActions([
+        new PhpunitAction(),
         new FilesUpdateAction(files: [
             'config.yml' => '%version%',
-            'app.ini' => 'dynamic-version: %version%'
+            'app.ini'    => 'dynamic-version: %version%',
         ]),
+        new UpdateAction(file: 'CHANGELOG.md'),
+        new CommitAction(),
     ])
     ->postReleaseActions([
         new PublishAction(),
@@ -265,3 +313,34 @@ return (new RelazyConfig(new Git(signCommit: true, signTag: true)))
 ;
 ```
 
+### Changelog grouped by commit prefix
+
+This is the configuration relazy uses for its own releases:
+
+```php
+return (new RelazyConfig(new Git()))
+    ->versionGenerator(new SemanticGenerator())
+    ->versionPersister(new TagPersister())
+    ->formatter(new PrefixGroupFormatter(
+        defaultGroup: 'Changed',
+        groups: ['Feature', 'Enhancement', 'Fixed', 'Translation', 'Changed'],
+        ignorePrefixes: ['Doc', 'Pedantic'],
+    ))
+    ->startupActions([
+        new ValidateAction(),
+        new StabilityCheckAction(),
+        new OutdatedAction(),
+        new LastChangesAction(),
+        new CurrentVersionAction(),
+    ])
+    ->preReleaseActions([
+        new UpdateAction(file: 'CHANGELOG.MD'),
+        new CommitAction(filter: ['CHANGELOG.MD']),
+    ])
+;
+```
+
+License
+-------
+
+Relazy is released under the MIT license. See [LICENSE](LICENSE).
