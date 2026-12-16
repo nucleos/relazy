@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -11,7 +13,6 @@ namespace Nucleos\Relazy\Action\VersionControl;
 
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Output\Console;
 
 final class CommitAction extends BaseAction
@@ -46,11 +47,7 @@ final class CommitAction extends BaseAction
             return;
         }
 
-        $nextVersion = $context->getNextVersion();
-
-        if (null === $nextVersion) {
-            throw CommandOrderException::forField('next version');
-        }
+        $nextVersion = $context->requireNextVersion();
 
         $context->getVersionControl()->saveWorkingCopy(
             str_replace('%version%', $nextVersion, $this->commitMessage),

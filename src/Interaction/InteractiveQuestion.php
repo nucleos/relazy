@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -16,9 +18,7 @@ use Nucleos\Relazy\Exception\RelazyException;
  */
 final class InteractiveQuestion
 {
-    public function __construct(private readonly InteractionRequest $informationRequest)
-    {
-    }
+    public function __construct(private readonly InteractionRequest $informationRequest) {}
 
     public function getFormattedText(): string
     {
@@ -37,11 +37,10 @@ final class InteractiveQuestion
             );
         }
 
-        // print the default if exist
         if ($this->hasDefault()) {
             $defaultVal = $this->getDefault();
             if (\is_bool($defaultVal)) {
-                $defaultVal = true === $defaultVal ? 'true' : 'false';
+                $defaultVal = $defaultVal ? 'true' : 'false';
             }
 
             $text .= ' (default: <info>'.$defaultVal.'</info>)';

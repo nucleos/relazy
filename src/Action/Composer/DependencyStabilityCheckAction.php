@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -50,7 +52,7 @@ final class DependencyStabilityCheckAction extends AbstractAction
         $contents = $this->getContent();
 
         foreach (self::DEPENDENCY_LISTS as $dependencyList) {
-            if (!$this->isListIgnored($dependencyList) && $this->listExists($contents, $dependencyList)) {
+            if (!$this->isListIgnored($dependencyList) && isset($contents[$dependencyList])) {
                 $specificAllowList = $this->generateListSpecificAllowList($dependencyList);
                 $this->checkDependencies($contents[$dependencyList], $specificAllowList);
             }
@@ -88,14 +90,6 @@ final class DependencyStabilityCheckAction extends AbstractAction
     }
 
     /**
-     * @param array<string, mixed> $contents
-     */
-    private function listExists(array $contents, string $dependencyList): bool
-    {
-        return isset($contents[$dependencyList]);
-    }
-
-    /**
      * @return string[]
      */
     private function generateListSpecificAllowList(string $dependencyList): array
@@ -114,11 +108,7 @@ final class DependencyStabilityCheckAction extends AbstractAction
     private function checkDependencies(array $dependencyList, array $allowList = []): void
     {
         foreach ($dependencyList as $dependency => $version) {
-            if (!$this->startsWith($version, 'dev-') && !$this->endsWith($version, '@dev')) {
-                continue;
-            }
-
-            if (\in_array($dependency, $allowList, true)) {
+            if (!$this->isDevVersion($version) || \in_array($dependency, $allowList, true)) {
                 continue;
             }
 
@@ -129,13 +119,8 @@ final class DependencyStabilityCheckAction extends AbstractAction
         }
     }
 
-    private function startsWith(string $haystack, string $needle): bool
+    private function isDevVersion(string $version): bool
     {
-        return $haystack[0] === $needle[0] ? str_starts_with($haystack, $needle) : false;
-    }
-
-    private function endsWith(string $haystack, string $needle): bool
-    {
-        return '' === $needle || str_ends_with($haystack, $needle);
+        return str_starts_with($version, 'dev-') || str_ends_with($version, '@dev');
     }
 }

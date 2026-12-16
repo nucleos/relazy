@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -97,7 +99,7 @@ final class InteractionCollector implements InteractionCollection
                 continue;
             }
 
-            if (!(null !== $value && false !== $value)) {
+            if (null === $value || false === $value) {
                 continue;
             }
 
