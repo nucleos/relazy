@@ -83,7 +83,7 @@ final class UpdateActionTest extends TestCase
         self::assertFileExists($this->tempDir.'/CHANGELOG');
     }
 
-    public function testFirstReleaseSkipsEverything(): void
+    public function testFirstReleaseWritesChangelogWithoutCommits(): void
     {
         $persister = self::createStub(Persister::class);
         $persister->method('getCurrentVersionTag')->willThrowException(new NoReleaseFoundException());
@@ -95,8 +95,8 @@ final class UpdateActionTest extends TestCase
         (new UpdateAction(file: $this->tempDir.'/CHANGELOG'))->execute($context, $console->console);
 
         self::assertStringContainsString('No commits dumped as this is the first release', $console->fetch());
-        self::assertFileDoesNotExist($this->tempDir.'/CHANGELOG');
-        self::assertSame([], $context->getModifiedFiles());
+        self::assertStringContainsString('my comment', (string) file_get_contents($this->tempDir.'/CHANGELOG'));
+        self::assertSame([$this->tempDir.'/CHANGELOG'], $context->getModifiedFiles());
     }
 
     public function testDryRun(): void

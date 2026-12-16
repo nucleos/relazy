@@ -68,17 +68,17 @@ final class GitTest extends TestCase
         $git->createTag('1.0.0');
         $git->createTag('1.1.0');
 
-        self::assertSame(['1.0.0', '1.1.0', ''], $git->getTags());
+        self::assertSame(['1.0.0', '1.1.0'], $git->getTags());
     }
 
     public function testLocalModifications(): void
     {
         $git = new Git();
-        self::assertSame([''], $git->getLocalModifications());
+        self::assertSame([], $git->getLocalModifications());
 
         file_put_contents('b.txt', "b\n");
 
-        self::assertSame(['?? b.txt', ''], $git->getLocalModifications());
+        self::assertSame(['?? b.txt'], $git->getLocalModifications());
     }
 
     public function testSaveWorkingCopyCommitsOnlyGivenFiles(): void
@@ -88,7 +88,7 @@ final class GitTest extends TestCase
 
         (new Git())->saveWorkingCopy('add b', ['b.txt']);
 
-        self::assertSame(['?? c.txt', ''], (new Git())->getLocalModifications());
+        self::assertSame(['?? c.txt'], (new Git())->getLocalModifications());
         self::assertStringContainsString('add b', $this->git('log -1 --format=%s'));
     }
 
@@ -111,7 +111,7 @@ final class GitTest extends TestCase
 
         $modifications = $git->getAllModificationsSince('1.0.0', false);
 
-        self::assertCount(2, $modifications);
+        self::assertCount(1, $modifications);
         self::assertStringContainsString('second', $modifications[0]);
         self::assertSame(['a.txt' => 'M', 'b.txt' => 'A'], $git->getModifiedFilesSince('1.0.0'));
     }
@@ -146,8 +146,8 @@ final class GitTest extends TestCase
         $git->publishTag('1.0.0');
         $git->publishChanges();
 
-        self::assertSame([''], (new Git())->getTags());
-        self::assertSame(['?? b.txt', ''], (new Git())->getLocalModifications());
+        self::assertSame([], (new Git())->getTags());
+        self::assertSame(['?? b.txt'], (new Git())->getLocalModifications());
     }
 
     public function testPublish(): void

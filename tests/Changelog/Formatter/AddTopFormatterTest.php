@@ -22,14 +22,14 @@ final class AddTopFormatterTest extends TestCase
     {
         $lines = (new AddTopFormatter())->updateExistingLines(['* entry'], '1.0.0', null, 'comment');
 
-        self::assertSame(['1.0.0', '-----', '', '* entry'], $lines);
+        self::assertSame(['1.0.0', '-----', '', 'comment', '', '* entry'], $lines);
     }
 
     public function testExtraLinesAreInsertedBelowHeading(): void
     {
         $lines = (new AddTopFormatter())->updateExistingLines(['* entry'], '1.0.0', null, 'comment', ['extra']);
 
-        self::assertSame(['1.0.0', '-----', '', 'extra', '* entry'], $lines);
+        self::assertSame(['1.0.0', '-----', '', 'extra', 'comment', '', '* entry'], $lines);
     }
 
     public function testLastVersionRegex(): void

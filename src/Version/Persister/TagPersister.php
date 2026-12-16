@@ -154,7 +154,7 @@ final class TagPersister implements Persister
             return [];
         }
 
-        $branchPrefix = preg_replace('/^(\d+(?:\.\d)?(?:\.\d)?\.?).*/', '$1', $currentBranch) ?? '';
+        $branchPrefix = preg_replace('/^(\d+(?:\.\d+)?(?:\.\d+)?\.?).*/', '$1', $currentBranch) ?? '';
 
         return array_filter($versions, static fn (string $version): bool => str_starts_with($version, $branchPrefix));
     }

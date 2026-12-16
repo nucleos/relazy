@@ -73,6 +73,42 @@ final class CurrentCommandTest extends TestCase
         self::assertSame("Current release is: 1.2.3 (VCS tag: 1.2.3)\n", $tester->getDisplay());
     }
 
+    public function testSuggestsNextVersionForFixedReleaseType(): void
+    {
+        $this->createProject();
+        $this->git('tag 1.2.3');
+        $this->useGenerator("new SemanticGenerator(type: 'minor')");
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute([]);
+
+        self::assertStringContainsString('Current release is: 1.2.3', $tester->getDisplay());
+        self::assertStringContainsString('Suggested next release is: 1.3.0', $tester->getDisplay());
+    }
+
+    public function testDoesNotSuggestWhenReleaseTypeIsAsked(): void
+    {
+        $this->createProject();
+        $this->git('tag 1.2.3');
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute([]);
+
+        self::assertStringNotContainsString('Suggested next release', $tester->getDisplay());
+    }
+
+    public function testRawOutputOmitsSuggestion(): void
+    {
+        $this->createProject();
+        $this->git('tag 1.2.3');
+        $this->useGenerator("new SemanticGenerator(type: 'minor')");
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+        $tester->execute(['--raw' => true]);
+
+        self::assertSame("1.2.3\n", $tester->getDisplay());
+    }
+
     public function testRawVcsTag(): void
     {
         $this->createProject();
@@ -113,5 +149,12 @@ final class CurrentCommandTest extends TestCase
         $this->expectExceptionMessage('Impossible to load config file');
 
         (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
+    }
+
+    private function useGenerator(string $generator): void
+    {
+        $config = (string) file_get_contents('.relazy.php');
+
+        file_put_contents('.relazy.php', str_replace('new SemanticGenerator()', $generator, $config));
     }
 }

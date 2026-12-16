@@ -62,7 +62,7 @@ final class FilesUpdateAction extends BaseAction
             return $file;
         }
 
-        $projectFile = $context->getProjectRoot().$file;
+        $projectFile = $context->getProjectRoot().'/'.$file;
 
         if (!file_exists($projectFile)) {
             throw new CommandException(\sprintf('File %s does not exist', $file));
@@ -73,8 +73,6 @@ final class FilesUpdateAction extends BaseAction
 
     private function updateFile(string $filename, ?string $pattern, string $currentVersion, string $nextVersion): void
     {
-        echo $filename;
-
         $content = file_get_contents($filename);
 
         if (false === $content) {

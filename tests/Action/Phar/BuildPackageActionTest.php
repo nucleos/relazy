@@ -37,7 +37,7 @@ final class BuildPackageActionTest extends TestCase
     public function testDryRunSkipsPharCreation(): void
     {
         $context = ContextFactory::create(null, $this->tempDir);
-        $context->setReleaseVersion('1.0.0');
+        $context->setNextVersion('1.0.0');
         $context->setDryRun(true);
         $console = new TestConsole();
 
@@ -50,7 +50,7 @@ final class BuildPackageActionTest extends TestCase
     public function testAbsoluteDestinationIsKept(): void
     {
         $context = ContextFactory::create(null, $this->tempDir);
-        $context->setReleaseVersion('1.0.0');
+        $context->setNextVersion('1.0.0');
         $context->setDryRun(true);
         $console = new TestConsole();
 

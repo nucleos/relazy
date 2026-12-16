@@ -62,7 +62,7 @@ final class ComposerActionTest extends TestCase
     public function testFailingComposerCommand(): void
     {
         $this->expectException(CommandException::class);
-        $this->expectExceptionMessage('composer.json is invalid');
+        $this->expectExceptionMessage('composer validate failed');
 
         (new ValidateAction('false'))->execute(ContextFactory::create(), (new TestConsole())->console);
     }

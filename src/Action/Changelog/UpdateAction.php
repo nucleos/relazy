@@ -56,8 +56,6 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
                 );
             } catch (NoReleaseFoundException) {
                 $console->writeWarning('No commits dumped as this is the first release');
-
-                return;
             }
         }
 
@@ -69,11 +67,13 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
 
         $nextVersion = $context->requireNextVersion();
 
+        $type = $context->getInformationCollection()->getValue(self::TYPE, null);
+
         $manager = new ChangelogManager($this->file, $context->formatter);
         $manager->update(
             $nextVersion,
             $context->getInformationCollection()->getValue(self::COMMENT),
-            ReleaseType::tryFrom((string) $context->getInformationCollection()->getValue(self::TYPE, null)),
+            null === $type ? null : ReleaseType::tryFrom($type),
             $extraLines
         );
 

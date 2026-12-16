@@ -28,14 +28,6 @@ final class ChangelogManager
 
     public function __construct(string $filePath, Formatter $formatter)
     {
-        if (!file_exists($filePath)) {
-            touch($filePath);
-        }
-
-        if (!is_file($filePath) || !is_writable($filePath)) {
-            throw new RelazyException(\sprintf('Unable to write file [%s]', $filePath));
-        }
-
         $this->filePath  = $filePath;
         $this->formatter = $formatter;
     }
@@ -45,6 +37,14 @@ final class ChangelogManager
      */
     public function update(string $version, ?string $comment, ?ReleaseType $releaseType, array $extraLines = []): void
     {
+        if (!file_exists($this->filePath)) {
+            touch($this->filePath);
+        }
+
+        if (!is_file($this->filePath) || !is_writable($this->filePath)) {
+            throw new RelazyException(\sprintf('Unable to write file [%s]', $this->filePath));
+        }
+
         $lines = $this->getLines();
 
         $lines = $this->formatter->updateExistingLines(
@@ -55,11 +55,15 @@ final class ChangelogManager
             $extraLines
         );
 
-        file_put_contents($this->filePath, implode("\n", $lines));
+        file_put_contents($this->filePath, implode("\n", $lines)."\n");
     }
 
     public function getCurrentVersion(): string
     {
+        if (!is_file($this->filePath)) {
+            throw new NoReleaseFoundException(\sprintf('The changelog file [%s] does not exist yet', $this->filePath));
+        }
+
         $changelog    = $this->getRawContent();
         $versionRegex = $this->formatter->getLastVersionRegex();
         $result       = preg_match($versionRegex, $changelog, $match);

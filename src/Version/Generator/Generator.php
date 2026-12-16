@@ -18,6 +18,11 @@ interface Generator
     public function generateNextVersion(Context $context): string;
 
     /**
+     * Returns the next version if it can be determined without user interaction, otherwise null.
+     */
+    public function suggestNextVersion(Context $context): ?string;
+
+    /**
      * Function used to compare two versions. Must return:
      *  * -1 if $a is older than $b
      *  * 0 if $a and $b are the same

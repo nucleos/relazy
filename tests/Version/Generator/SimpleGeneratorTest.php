@@ -30,6 +30,14 @@ final class SimpleGeneratorTest extends TestCase
         self::assertSame('42', (new SimpleGenerator())->generateNextVersion($context));
     }
 
+    public function testSuggestNextVersion(): void
+    {
+        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
+        $context->setCurrentVersion('4');
+
+        self::assertSame('5', (new SimpleGenerator())->suggestNextVersion($context));
+    }
+
     public function testGenerateNextVersionWithInvalidVersion(): void
     {
         $context = new Context(new InteractionCollector(), new Noop(), '/tmp');

@@ -38,7 +38,7 @@ final class ChangelogManagerTest extends TestCase
 
     public function testFileIsCreated(): void
     {
-        new ChangelogManager($this->dir.'/CHANGELOG', new SimpleFormatter());
+        (new ChangelogManager($this->dir.'/CHANGELOG', new SimpleFormatter()))->update('1', 'first', null);
 
         self::assertFileExists($this->dir.'/CHANGELOG');
     }
@@ -48,7 +48,7 @@ final class ChangelogManagerTest extends TestCase
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Unable to write file');
 
-        new ChangelogManager($this->dir, new SimpleFormatter());
+        (new ChangelogManager($this->dir, new SimpleFormatter()))->update('1', 'first', null);
     }
 
     public function testUpdateAndReadVersion(): void

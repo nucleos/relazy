@@ -96,7 +96,7 @@ final class FilesUpdateActionTest extends TestCase
         $context->setNextVersion('1.0.1');
 
         ob_start();
-        (new FilesUpdateAction(['/file.txt' => null]))->execute($context, (new TestConsole())->console);
+        (new FilesUpdateAction(['file.txt' => null]))->execute($context, (new TestConsole())->console);
         ob_end_clean();
 
         self::assertSame('1.0.1', file_get_contents('sub/file.txt'));

@@ -62,6 +62,29 @@ final class SemanticGeneratorTest extends TestCase
         yield 'labeled version, no label'   => ['1.2.3-rc2', 'patch', '1.2.3', null, null];
     }
 
+    #[DataProvider('provideSuggestNextVersionCases')]
+    public function testSuggestNextVersion(SemanticGenerator $generator, string $current, ?string $expected): void
+    {
+        $context = new Context(new InteractionCollector(), new Noop(), '/tmp');
+        $context->setCurrentVersion($current);
+
+        self::assertSame($expected, $generator->suggestNextVersion($context));
+    }
+
+    /**
+     * @return iterable<string, array{SemanticGenerator, string, ?string}>
+     */
+    public static function provideSuggestNextVersionCases(): iterable
+    {
+        yield 'fixed type' => [new SemanticGenerator(type: 'minor'), '1.2.3', '1.3.0'];
+
+        yield 'fixed type and label' => [new SemanticGenerator('rc', true, 'patch'), '1.2.3', '1.2.4-rc'];
+
+        yield 'type is asked' => [new SemanticGenerator(), '1.2.3', null];
+
+        yield 'label is asked' => [new SemanticGenerator(allowLabel: true, type: 'patch'), '1.2.3', null];
+    }
+
     public function testGenerateNextVersionUsesCollectedValues(): void
     {
         $generator = new SemanticGenerator(allowLabel: true);

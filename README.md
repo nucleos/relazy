@@ -33,8 +33,7 @@ as a dev-dependency. Just go to your project's root directory and execute:
 composer require --dev nucleos/relazy
 ```
 
-Then you must need to create a `.relazy.php` config file to run the `relazy` executable script in your project's
-root folder.
+Then create a `.relazy.php` config file in your project's root folder. `./relazy init` writes a default one.
 
 ```
 ./relazy
@@ -103,7 +102,7 @@ Here is an example output:
 
 The `release` command provides the main behavior of the tool, additional some extra commands are available:
 
-* `current` will show your project current version number (alias version)
+* `current` will show your project current version number (alias version) and, if it can be determined without interaction (e.g. a fixed release type in the generator), a suggestion for the next one
 * `changes` display the changes that will be incorporated in the next release
 
 Configuration
