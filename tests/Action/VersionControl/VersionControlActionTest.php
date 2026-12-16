@@ -17,6 +17,7 @@ use Nucleos\Relazy\Action\VersionControl\CurrentVersionAction;
 use Nucleos\Relazy\Action\VersionControl\LastChangesAction;
 use Nucleos\Relazy\Action\VersionControl\PublishAction;
 use Nucleos\Relazy\Action\VersionControl\TagAction;
+use Nucleos\Relazy\Changelog\Formatter\Formatter;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\CommandException;
 use Nucleos\Relazy\Exception\CommandOrderException;
@@ -173,11 +174,29 @@ final class VersionControlActionTest extends TestCase
     public function tagCreatesTag(): void
     {
         $vcs = $this->createMock(VersionControl::class);
-        $vcs->expects(self::once())->method('createTag')->with('v1.1.0');
+        $vcs->expects(self::once())->method('createTag')->with('v1.1.0', null);
         $context = ContextFactory::create($vcs, persister: $this->persister('v1.0.0', 'v1.1.0'));
         $context->setNextVersion('1.1.0');
 
         (new TagAction())->execute($context, (new TestConsole())->console);
+    }
+
+    #[Test]
+    public function tagUsesReleaseNotesAsMessage(): void
+    {
+        $vcs = $this->createMock(VersionControl::class);
+        $vcs->method('getAllModificationsSince')->willReturn(['abc123 Fix bug']);
+        $vcs->expects(self::once())->method('createTag')->with('v1.1.0', "1.1.0\n- abc123 Fix bug");
+
+        $formatter = self::createStub(Formatter::class);
+        $formatter->method('updateExistingLines')->willReturnCallback(
+            static fn (array $lines, string $version, mixed $type, mixed $comment, array $extra): array => [$version, ...array_map(static fn (mixed $line): string => '- '.(\is_string($line) ? $line : ''), $extra)]
+        );
+
+        $context = ContextFactory::create($vcs, persister: $this->persister('v1.0.0', 'v1.1.0'), formatter: $formatter);
+        $context->setNextVersion('1.1.0');
+
+        (new TagAction(releaseNotesAsMessage: true))->execute($context, (new TestConsole())->console);
     }
 
     #[Test]

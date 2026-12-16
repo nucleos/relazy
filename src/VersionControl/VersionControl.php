@@ -28,7 +28,10 @@ interface VersionControl
      */
     public function getTags(): array;
 
-    public function createTag(string $name): void;
+    /**
+     * Creates an annotated tag; the message defaults to the tag name.
+     */
+    public function createTag(string $name, ?string $message = null): void;
 
     public function publishTag(string $tagName, ?string $remote = null): void;
 

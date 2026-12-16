@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Version\Persister;
 
+use Nucleos\Relazy\Changelog\Formatter\Formatter;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
@@ -21,6 +22,7 @@ use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(TagPersister::class)]
@@ -147,9 +149,29 @@ final class TagPersisterTest extends TestCase
     public function saveCreatesTag(): void
     {
         $vcs = $this->createMock(VersionControl::class);
-        $vcs->expects(self::once())->method('createTag')->with('v1.1.0');
+        $vcs->expects(self::once())->method('createTag')->with('v1.1.0', null);
 
         self::assertSame('v1.1.0', (new TagPersister(self::SEMVER, 'v'))->save('1.1.0', ContextFactory::create($vcs)));
+    }
+
+    /**
+     * @param string[] $tags
+     */
+    #[TestWith([['v1.0.0'], "## 1.1.0\n- Fix bug"])]
+    #[TestWith([[], null])]
+    #[Test]
+    public function saveUsesReleaseNotesAsTagMessage(array $tags, ?string $expectedMessage): void
+    {
+        $vcs = $this->createMock(VersionControl::class);
+        $vcs->method('getTags')->willReturn($tags);
+        $vcs->method('getAllModificationsSince')->willReturn(['abc123 Fix bug']);
+        $vcs->expects(self::once())->method('createTag')->with('v1.1.0', $expectedMessage);
+
+        $formatter = self::createStub(Formatter::class);
+        $formatter->method('updateExistingLines')->willReturn(['## 1.1.0', '- Fix bug', '']);
+
+        $persister = new TagPersister(self::SEMVER, 'v', false, true);
+        $persister->save('1.1.0', ContextFactory::create($vcs, persister: $persister, formatter: $formatter, versionRegexPattern: self::SEMVER));
     }
 
     /**

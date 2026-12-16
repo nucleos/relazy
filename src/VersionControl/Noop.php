@@ -28,7 +28,7 @@ class Noop implements VersionControl
         return [];
     }
 
-    public function createTag(string $name): void {}
+    public function createTag(string $name, ?string $message = null): void {}
 
     public function publishTag(string $tagName, ?string $remote = null): void {}
 
