@@ -182,8 +182,12 @@ Configuration
 
 | Class                            | Description                                                          |
 |----------------------------------|----------------------------------------------------------------------|
-| `VersionControl\Git`             | Arguments: `signCommit`, `signTag` (GPG sign commits and tags)       |
+| `VersionControl\Git`             | Arguments: `signCommit`, `signTag` (GPG sign commits and tags), `paths` (limit changes to these paths) |
 | `VersionControl\Noop`            | No version control; use it together with `ChangelogPersister`        |
+
+For a monorepo, give each package its own `.relazy.php` with `new Git(paths: ['.'])` and run relazy from the package
+directory. Changes, commit messages and the working copy check then only cover that directory, and a
+`TagPersister(tagPrefix: 'package-a/')` keeps the versions of the packages apart.
 
 ### Version generators
 

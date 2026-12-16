@@ -110,12 +110,16 @@ final class GitRepository
         return $this;
     }
 
-    public function addFile(string $name): self
+    public function addFile(string $name, ?string $message = null): self
     {
+        if (!is_dir(\dirname($this->path.'/'.$name))) {
+            mkdir(\dirname($this->path.'/'.$name), 0o777, true);
+        }
+
         file_put_contents($this->path.'/'.$name, $name);
         $this->git('add', $name);
 
-        return $this->commit('Add '.$name);
+        return $this->commit($message ?? 'Add '.$name);
     }
 
     /**
