@@ -99,24 +99,26 @@ final class RelazyConfigTest extends TestCase
         (new RelazyConfig())->getFormatter();
     }
 
-    #[TestWith(['preReleaseActions', false])]
-    #[TestWith(['preReleaseActions', true])]
-    #[TestWith(['postReleaseActions', false])]
-    #[TestWith(['postReleaseActions', true])]
-    public function testTagActionWithTagPersister(string $stage, bool $actionsFirst): void
+    #[TestWith([true, false])]
+    #[TestWith([true, true])]
+    #[TestWith([false, false])]
+    #[TestWith([false, true])]
+    public function testTagActionWithTagPersister(bool $preRelease, bool $actionsFirst): void
     {
-        $config = new RelazyConfig();
+        $config     = new RelazyConfig();
+        $addActions = static fn () => $preRelease
+            ? $config->preReleaseActions([new TagAction()])
+            : $config->postReleaseActions([new TagAction()]);
 
         $this->expectException(ConfigException::class);
         $this->expectExceptionMessage('TagAction cannot be used with TagPersister');
 
         if ($actionsFirst) {
-            $config->{$stage}([new TagAction()]);
-            $config->versionPersister(new TagPersister());
-        } else {
-            $config->versionPersister(new TagPersister());
-            $config->{$stage}([new TagAction()]);
+            $addActions();
         }
+
+        $config->versionPersister(new TagPersister());
+        $addActions();
     }
 
     public function testTagActionWithChangelogPersister(): void
