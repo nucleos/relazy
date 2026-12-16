@@ -23,7 +23,7 @@ final class ReleaseTest extends FunctionalTestCase
     /**
      * @param callable(GitRepository): void $history
      */
-    #[DataProvider('provideReleaseCases')]
+    #[DataProvider('provideCreatesExpectedReleaseCases')]
     #[Test]
     public function createsExpectedRelease(
         callable $history,
@@ -50,7 +50,7 @@ final class ReleaseTest extends FunctionalTestCase
      *
      * @return Generator<string, array<string, mixed>>
      */
-    public static function provideReleaseCases(): iterable
+    public static function provideCreatesExpectedReleaseCases(): iterable
     {
         yield 'first release without any tag' => [
             'history'     => static fn (GitRepository $r) => $r->commit()->commit(),

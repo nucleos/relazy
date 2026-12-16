@@ -42,7 +42,8 @@ deptrac: vendor-bin/tools/vendor
 
 .PHONY: phpmd
 phpmd: vendor-bin/tools/vendor
-	vendor/bin/phpmd src,tests ansi phpmd.xml
+	vendor/bin/phpmd src ansi phpmd.xml
+	vendor/bin/phpmd tests ansi phpmd-tests.xml
 
 .PHONY: check-dependencies
 check-dependencies: vendor-bin/tools/vendor
