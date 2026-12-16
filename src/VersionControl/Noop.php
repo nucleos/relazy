@@ -18,6 +18,11 @@ class Noop implements VersionControl
         return '';
     }
 
+    public function isDetached(): bool
+    {
+        return false;
+    }
+
     public function getTags(): array
     {
         return [];

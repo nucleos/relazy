@@ -13,7 +13,15 @@ namespace Nucleos\Relazy\VersionControl;
 
 interface VersionControl
 {
+    /**
+     * @return string the branch name, or an empty string when not on a branch
+     */
     public function getCurrentBranch(): string;
+
+    /**
+     * Whether a repository is checked out without a branch (detached HEAD).
+     */
+    public function isDetached(): bool;
 
     /**
      * @return string[]
