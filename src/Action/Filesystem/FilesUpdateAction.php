@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -12,7 +14,6 @@ namespace Nucleos\Relazy\Action\Filesystem;
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\CommandException;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\ConfigException;
 use Nucleos\Relazy\Output\Console;
 
@@ -35,41 +36,37 @@ final class FilesUpdateAction extends BaseAction
         $this->files = $files;
     }
 
-    /**
-     * @SuppressWarnings("PHPMD.NPathComplexity")
-     */
     public function execute(Context $context, Console $console): void
     {
-        $currentVersion = $context->getCurrentVersion();
-        $nextVersion    = $context->getNextVersion();
-
-        if (null === $currentVersion) {
-            throw CommandOrderException::forField('current version');
-        }
-
-        if (null === $nextVersion) {
-            throw CommandOrderException::forField('next version');
-        }
+        $currentVersion = $context->requireCurrentVersion();
+        $nextVersion    = $context->requireNextVersion();
 
         foreach ($this->files as $file => $pattern) {
-            $originalFile = $file;
-
-            if (!file_exists($file)) {
-                $file = $context->getProjectRoot().'/'.$file;
-            }
-
-            if (!file_exists($file)) {
-                throw new CommandException(\sprintf('File %s does not exist', $originalFile));
-            }
+            $path = $this->resolvePath($context, $file);
 
             if ($context->isDryRun()) {
-                $console->writeWarning(\sprintf('Skipping "%s" file update', $file));
+                $console->writeWarning(\sprintf('Skipping "%s" file update', $path));
 
                 continue;
             }
 
-            $this->updateFile($file, $pattern, $currentVersion, $nextVersion);
+            $this->updateFile($path, $pattern, $currentVersion, $nextVersion);
         }
+    }
+
+    private function resolvePath(Context $context, string $file): string
+    {
+        if (file_exists($file)) {
+            return $file;
+        }
+
+        $projectFile = $context->getProjectRoot().'/'.$file;
+
+        if (!file_exists($projectFile)) {
+            throw new CommandException(\sprintf('File %s does not exist', $file));
+        }
+
+        return $projectFile;
     }
 
     private function updateFile(string $filename, ?string $pattern, string $currentVersion, string $nextVersion): void

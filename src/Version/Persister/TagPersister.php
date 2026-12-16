@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -119,14 +121,7 @@ final class TagPersister implements Persister
     {
         $validator = new TagValidator($versionRegex, $this->getTagPrefix($context));
 
-        $validTags = [];
-        foreach ($context->getVersionControl()->getTags() as $tag) {
-            if ($validator->isValid($tag)) {
-                $validTags[] = $tag;
-            }
-        }
-
-        return $validTags;
+        return array_values(array_filter($context->getVersionControl()->getTags(), $validator->isValid(...)));
     }
 
     private function generatePrefix(string $userTag, Context $context): string
@@ -134,13 +129,11 @@ final class TagPersister implements Persister
         preg_match_all('/\{([^\}]*)\}/', $userTag, $placeHolders);
 
         foreach ($placeHolders[1] as $pos => $placeHolder) {
-            if ('branch-name' === $placeHolder) {
-                $replacement = $context->getVersionControl()->getCurrentBranch();
-            } elseif ('date' === $placeHolder) {
-                $replacement = date('Y-m-d');
-            } else {
-                throw new RelazyException(\sprintf('There is no rules to process the prefix placeholder [%s]', $placeHolder));
-            }
+            $replacement = match ($placeHolder) {
+                'branch-name' => $context->getVersionControl()->getCurrentBranch(),
+                'date'        => date('Y-m-d'),
+                default       => throw new RelazyException(\sprintf('There is no rules to process the prefix placeholder [%s]', $placeHolder)),
+            };
 
             $userTag = str_replace($placeHolders[0][$pos], $replacement, $userTag);
         }
@@ -156,14 +149,13 @@ final class TagPersister implements Persister
     private function getPrefixedVersions(Context $context, array $versions): array
     {
         $currentBranch = $context->getVersionControl()->getCurrentBranch();
-        $branchPrefix  = preg_replace('/^(\d+(?:\.\d+)?(?:\.\d+)?\.?).*/', '$1', $currentBranch) ?? '';
 
         if ('' === $currentBranch) {
             return [];
         }
 
-        return array_filter($versions, static function ($version) use ($branchPrefix) {
-            return str_starts_with($version, $branchPrefix);
-        });
+        $branchPrefix = preg_replace('/^(\d+(?:\.\d+)?(?:\.\d+)?\.?).*/', '$1', $currentBranch) ?? '';
+
+        return array_filter($versions, static fn (string $version): bool => str_starts_with($version, $branchPrefix));
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -23,10 +25,7 @@ final class TagValidator
 
     public function isValid(string $tag): bool
     {
-        if (str_starts_with($tag, $this->tagPrefix)) {
-            return 1 === preg_match('/^'.$this->regex.'$/', substr($tag, \strlen($this->tagPrefix)));
-        }
-
-        return false;
+        return str_starts_with($tag, $this->tagPrefix)
+            && 1 === preg_match('/^'.$this->regex.'$/', substr($tag, \strlen($this->tagPrefix)));
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -73,9 +75,7 @@ final class BuildPackageAction extends BaseAction
         $phar->setMetadata(array_merge(['version' => $version], $this->metadata));
         $phar->setDefaultStub($this->defaultStubCli, $this->defaultStubWeb);
 
-        $packagePath = $outputFile;
-
-        $console->writeLine('The package has been successfully created in: '.$packagePath);
+        $console->writeLine('The package has been successfully created in: '.$outputFile);
     }
 
     private function isRelativePath(string $path): bool

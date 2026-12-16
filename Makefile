@@ -5,7 +5,7 @@ default: lint
 fix: cs-fix
 
 .PHONY: lint
-lint: lint-composer
+lint: lint-composer deptrac
 
 .PHONY: lint-composer
 lint-composer:
@@ -31,6 +31,10 @@ cs-fix: vendor-bin/tools/vendor
 .PHONY: phpstan
 phpstan: vendor-bin/tools/vendor
 	vendor/bin/phpstan analyse
+
+.PHONY: deptrac
+deptrac: vendor-bin/tools/vendor
+	vendor/bin/deptrac analyse --config-file=deptrac.yaml --no-progress
 
 .PHONY: phpmd
 phpmd: vendor-bin/tools/vendor

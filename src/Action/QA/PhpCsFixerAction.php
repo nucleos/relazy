@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Christian Gripp <mail@core23.de>
  *
@@ -9,41 +11,29 @@
 
 namespace Nucleos\Relazy\Action\QA;
 
-use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandException;
-use Nucleos\Relazy\Output\Console;
 
-final class PhpCsFixerAction extends BaseAction
+final class PhpCsFixerAction extends AbstractQualityToolAction
 {
-    private readonly string $command;
-
-    private readonly string $parameter;
-
-    private readonly int $expectedExitCode;
-
-    private readonly ?int $timeout;
-
     public function __construct(?string $command = null, ?string $parameter = null, ?int $expectedExitCode = null, ?int $timeout = null)
     {
-        $this->command          = $command          ?? 'vendor/bin/php-cs-fixer';
-        $this->parameter        = $parameter        ?? 'fix --dry-run --diff --verbose --no-interaction';
-        $this->expectedExitCode = $expectedExitCode ?? 0;
-        $this->timeout          = $timeout;
+        parent::__construct(
+            $command          ?? 'vendor/bin/php-cs-fixer',
+            $parameter        ?? 'fix --dry-run --diff --verbose --no-interaction',
+            $expectedExitCode ?? 0,
+            $timeout,
+            'php-cs-fixer failed'
+        );
     }
 
-    public function execute(Context $context, Console $console): void
+    protected function buildCommand(Context $context): string
     {
-        $command = $this->command.' '.$this->parameter;
+        $command = parent::buildCommand($context);
 
         if ($context->isDryRun() && !str_contains($command, '--dry-run')) {
             $command .= ' --dry-run';
         }
 
-        $process = $this->executeCommand($console, $command, $this->timeout);
-
-        if ($process->getExitCode() !== $this->expectedExitCode) {
-            throw new CommandException('php-cs-fixer failed');
-        }
+        return $command;
     }
 }
