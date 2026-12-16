@@ -14,7 +14,7 @@ jobs:
     with:
       PHP_EXTENSIONS: "mbstring, json, mongodb"
       PHP_VERSIONS: "8.5,8.6"
-      SYMFONY_VERSIONS: "7.4,8.2"
+      SYMFONY_VERSIONS: "8.2"
     secrets:
       CODECOV_TOKEN: "${{ secrets.CODECOV_TOKEN }}"
 

@@ -59,15 +59,13 @@ final class InitCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $dir = \defined('RELAZY_ROOT_DIR') ? RELAZY_ROOT_DIR : getcwd();
+        $file = $this->getConfigPath();
 
-        if (false === $dir) {
+        if (null === $file) {
             $output->writeln('<error>Could not determine working directory</error>');
 
             return Command::FAILURE;
         }
-
-        $file = $dir.\DIRECTORY_SEPARATOR.self::CONFIG_FILE;
 
         if (file_exists($file) && true !== $input->getOption(self::FORCE)) {
             $output->writeln(\sprintf('<error>%s already exists, use --force to overwrite it</error>', $file));
@@ -84,5 +82,12 @@ final class InitCommand extends Command
         $output->writeln(\sprintf('Created <info>%s</info>', $file));
 
         return Command::SUCCESS;
+    }
+
+    private function getConfigPath(): ?string
+    {
+        $dir = \defined('RELAZY_ROOT_DIR') ? RELAZY_ROOT_DIR : getcwd();
+
+        return false === $dir ? null : $dir.\DIRECTORY_SEPARATOR.self::CONFIG_FILE;
     }
 }

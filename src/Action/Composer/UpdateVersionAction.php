@@ -48,5 +48,7 @@ final class UpdateVersionAction extends AbstractAction
         }
 
         file_put_contents($composerFile, $fileContent);
+
+        $context->addModifiedFile($composerFile);
     }
 }

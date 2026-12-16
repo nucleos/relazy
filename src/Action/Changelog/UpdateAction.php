@@ -76,6 +76,8 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
             null === $type ? null : ReleaseType::tryFrom($type),
             $extraLines
         );
+
+        $context->addModifiedFile($this->file);
     }
 
     public function getInteractionRequest(): array
