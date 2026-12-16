@@ -194,6 +194,17 @@ Configuration
 
 If `type` or `label` are set in the configuration, relazy does not ask for them.
 
+With `allowLabel: true`, `SemanticGenerator` creates pre-releases. Releasing the same label again increments its
+number, a higher label starts a new series and `none` turns the pre-release into the final version:
+
+```bash
+vendor/bin/relazy release --type=minor --label=rc   # 1.0.0     -> 1.1.0-rc
+vendor/bin/relazy release --label=rc                # 1.1.0-rc  -> 1.1.0-rc2
+vendor/bin/relazy release --label=none              # 1.1.0-rc2 -> 1.1.0
+```
+
+The release type is only used to start a pre-release series; for an existing pre-release the label decides.
+
 ### Version persisters
 
 | Class                                   | Description                                                                         |
