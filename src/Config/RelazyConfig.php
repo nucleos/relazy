@@ -12,10 +12,13 @@ declare(strict_types=1);
 namespace Nucleos\Relazy\Config;
 
 use Nucleos\Relazy\Action\Action;
+use Nucleos\Relazy\Action\VersionControl\TagAction;
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
+use Nucleos\Relazy\Exception\ConfigException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Persister\Persister;
+use Nucleos\Relazy\Version\Persister\TagPersister;
 use Nucleos\Relazy\VersionControl\Noop;
 use Nucleos\Relazy\VersionControl\VersionControl;
 
@@ -65,6 +68,7 @@ class RelazyConfig
     public function preReleaseActions(array $actions): self
     {
         $this->preReleaseActions = $actions;
+        $this->assertSingleTagCreation();
 
         return $this;
     }
@@ -79,6 +83,7 @@ class RelazyConfig
     public function versionPersister(Persister $versionPersister): self
     {
         $this->persister = $versionPersister;
+        $this->assertSingleTagCreation();
 
         return $this;
     }
@@ -89,6 +94,7 @@ class RelazyConfig
     public function postReleaseActions(array $actions): self
     {
         $this->postReleaseActions = $actions;
+        $this->assertSingleTagCreation();
 
         return $this;
     }
@@ -154,5 +160,18 @@ class RelazyConfig
     public function getPostReleaseActions(): array
     {
         return $this->postReleaseActions;
+    }
+
+    private function assertSingleTagCreation(): void
+    {
+        if (!$this->persister instanceof TagPersister) {
+            return;
+        }
+
+        foreach ([...$this->preReleaseActions, ...$this->postReleaseActions] as $action) {
+            if ($action instanceof TagAction) {
+                throw new ConfigException('TagAction cannot be used with TagPersister, which already creates the tag');
+            }
+        }
     }
 }

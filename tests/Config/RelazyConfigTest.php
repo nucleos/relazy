@@ -12,14 +12,18 @@ declare(strict_types=1);
 namespace Nucleos\Relazy\Tests\Config;
 
 use Nucleos\Relazy\Action\Action;
+use Nucleos\Relazy\Action\VersionControl\TagAction;
 use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
 use Nucleos\Relazy\Config\RelazyConfig;
+use Nucleos\Relazy\Exception\ConfigException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
+use Nucleos\Relazy\Version\Persister\ChangelogPersister;
 use Nucleos\Relazy\Version\Persister\TagPersister;
 use Nucleos\Relazy\VersionControl\Git;
 use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(RelazyConfig::class)]
@@ -93,5 +97,35 @@ final class RelazyConfigTest extends TestCase
         $this->expectExceptionMessage('No formatter');
 
         (new RelazyConfig())->getFormatter();
+    }
+
+    #[TestWith(['preReleaseActions', false])]
+    #[TestWith(['preReleaseActions', true])]
+    #[TestWith(['postReleaseActions', false])]
+    #[TestWith(['postReleaseActions', true])]
+    public function testTagActionWithTagPersister(string $stage, bool $actionsFirst): void
+    {
+        $config = new RelazyConfig();
+
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessage('TagAction cannot be used with TagPersister');
+
+        if ($actionsFirst) {
+            $config->{$stage}([new TagAction()]);
+            $config->versionPersister(new TagPersister());
+        } else {
+            $config->versionPersister(new TagPersister());
+            $config->{$stage}([new TagAction()]);
+        }
+    }
+
+    public function testTagActionWithChangelogPersister(): void
+    {
+        $config = (new RelazyConfig())
+            ->versionPersister(new ChangelogPersister())
+            ->postReleaseActions([new TagAction()])
+        ;
+
+        self::assertCount(1, $config->getPostReleaseActions());
     }
 }
