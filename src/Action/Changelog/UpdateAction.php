@@ -14,7 +14,6 @@ namespace Nucleos\Relazy\Action\Changelog;
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Changelog\ChangelogManager;
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
@@ -48,7 +47,7 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
     {
         $extraLines = [];
 
-        if (true === $this->dumpCommits) {
+        if ($this->dumpCommits) {
             try {
                 $extraLines = $context->getVersionControl()->getAllModificationsSince(
                     $context->versionPersister->getCurrentVersionTag($context),
@@ -68,11 +67,7 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
             return;
         }
 
-        $nextVersion = $context->getNextVersion();
-
-        if (null === $nextVersion) {
-            throw CommandOrderException::forField('next version');
-        }
+        $nextVersion = $context->requireNextVersion();
 
         $manager = new ChangelogManager($this->file, $context->formatter);
         $manager->update(

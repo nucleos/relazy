@@ -26,27 +26,25 @@ final class StabilityCheckAction extends AbstractAction
 
     public function execute(Context $context, Console $console): void
     {
-        $contents = $this->getContent();
+        $minimumStability = $this->getContent()['minimum-stability'] ?? null;
 
-        if (!isset($contents['minimum-stability']) && 'stable' !== $this->stability) {
+        if (null === $minimumStability) {
+            if ('stable' !== $this->stability) {
+                throw new CommandException(\sprintf(
+                    'The "minimum-stability" is not set, but relazy config requires: %s ',
+                    $this->stability
+                ));
+            }
+
+            return;
+        }
+
+        if ($minimumStability !== $this->stability) {
             throw new CommandException(\sprintf(
-                'The "minimum-stability" is not set, but relazy config requires: %s ',
+                'The "minimum-stability" is set to: %s, but relazy config requires: %s ',
+                $minimumStability,
                 $this->stability
             ));
         }
-
-        if (!isset($contents['minimum-stability'])) {
-            return;
-        }
-
-        if ($contents['minimum-stability'] === $this->stability) {
-            return;
-        }
-
-        throw new CommandException(\sprintf(
-            'The "minimum-stability" is set to: %s, but relazy config requires: %s ',
-            $contents['minimum-stability'],
-            $this->stability
-        ));
     }
 }

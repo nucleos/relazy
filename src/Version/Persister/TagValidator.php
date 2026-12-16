@@ -25,14 +25,7 @@ final class TagValidator
 
     public function isValid(string $tag): bool
     {
-        if ('' === $this->tagPrefix) {
-            return 1 === preg_match('/^'.$this->regex.'$/', substr($tag, \strlen($this->tagPrefix)));
-        }
-
-        if (str_starts_with($tag, $this->tagPrefix)) {
-            return 1 === preg_match('/^'.$this->regex.'$/', substr($tag, \strlen($this->tagPrefix)));
-        }
-
-        return false;
+        return str_starts_with($tag, $this->tagPrefix)
+            && 1 === preg_match('/^'.$this->regex.'$/', substr($tag, \strlen($this->tagPrefix)));
     }
 }

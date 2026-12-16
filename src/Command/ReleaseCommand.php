@@ -15,7 +15,6 @@ use Exception;
 use Nucleos\Relazy\Action\Action;
 use Nucleos\Relazy\Config\RelazyConfig;
 use Nucleos\Relazy\Context;
-use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
@@ -117,21 +116,6 @@ final class ReleaseCommand extends BaseCommand
         $this->executeActions($console, $config->getPostReleaseActions(), 'Post-Release');
 
         return Command::SUCCESS;
-    }
-
-    protected function getCurrentVersion(Context $context): string
-    {
-        try {
-            $currentVersion = $context->versionPersister->getCurrentVersion($context);
-        } catch (NoReleaseFoundException $e) {
-            $currentVersion = $context->getInitialVersion();
-        }
-
-        if (null === $currentVersion) {
-            throw CommandOrderException::forField('current version');
-        }
-
-        return $currentVersion;
     }
 
     /**

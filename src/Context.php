@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Nucleos\Relazy;
 
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
+use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Interaction\InteractionCollection;
 use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Persister\Persister;
@@ -34,12 +35,6 @@ final class Context
      */
     public Formatter $formatter;
 
-    private readonly InteractionCollection $interactionCollection;
-
-    private readonly VersionControl $versionControl;
-
-    private readonly string $projectRoot;
-
     private bool $dryRun = false;
 
     private ?string $currentVersion = null;
@@ -52,12 +47,11 @@ final class Context
 
     private ?string $versionRegexPattern = null;
 
-    public function __construct(InteractionCollection $interactionCollection, VersionControl $vcs, string $projectRoot)
-    {
-        $this->interactionCollection = $interactionCollection;
-        $this->versionControl        = $vcs;
-        $this->projectRoot           = $projectRoot;
-    }
+    public function __construct(
+        private readonly InteractionCollection $interactionCollection,
+        private readonly VersionControl $versionControl,
+        private readonly string $projectRoot
+    ) {}
 
     public function getInitialVersion(): ?string
     {
@@ -109,6 +103,14 @@ final class Context
         return $this->currentVersion;
     }
 
+    /**
+     * @throws CommandOrderException
+     */
+    public function requireCurrentVersion(): string
+    {
+        return $this->currentVersion ?? throw CommandOrderException::forField('current version');
+    }
+
     public function setCurrentVersion(?string $currentVersion): void
     {
         $this->currentVersion = $currentVersion;
@@ -117,6 +119,14 @@ final class Context
     public function getNextVersion(): ?string
     {
         return $this->nextVersion;
+    }
+
+    /**
+     * @throws CommandOrderException
+     */
+    public function requireNextVersion(): string
+    {
+        return $this->nextVersion ?? throw CommandOrderException::forField('next version');
     }
 
     public function setNextVersion(?string $nextVersion): void
