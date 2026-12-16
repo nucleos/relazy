@@ -50,6 +50,11 @@ final class Context
 
     private ?string $versionRegexPattern = null;
 
+    /**
+     * @var array<string, true>
+     */
+    private array $modifiedFiles = [];
+
     public function __construct(InteractionCollection $interactionCollection, VersionControl $vcs, string $projectRoot)
     {
         $this->interactionCollection = $interactionCollection;
@@ -120,6 +125,19 @@ final class Context
     public function setNextVersion(?string $nextVersion): void
     {
         $this->nextVersion = $nextVersion;
+    }
+
+    public function addModifiedFile(string $file): void
+    {
+        $this->modifiedFiles[$file] = true;
+    }
+
+    /**
+     * @return string[] files changed by relazy actions
+     */
+    public function getModifiedFiles(): array
+    {
+        return array_map('strval', array_keys($this->modifiedFiles));
     }
 
     public function getProjectRoot(): string

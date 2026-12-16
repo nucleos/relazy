@@ -81,15 +81,16 @@ final class Git implements VersionControl
         $this->executeGitCommand(\sprintf('push %s ', $remote).$this->getCurrentBranch());
     }
 
-    public function saveWorkingCopy(string $commitMsg = '', array $filter = []): void
+    public function saveWorkingCopy(string $commitMsg, array $files): void
     {
-        if ([] === $filter) {
-            $this->executeGitCommand('add --all');
-        } else {
-            $this->executeGitCommand('add '.implode(' ', $filter));
+        if ([] === $files) {
+            throw new RelazyException('No files given to commit');
         }
 
-        $this->executeGitCommand(\sprintf('commit %s -m "%s"', $this->signCommit ? '-S' : '', $commitMsg));
+        $paths = implode(' ', array_map('escapeshellarg', $files));
+
+        $this->executeGitCommand(\sprintf('add -- %s', $paths));
+        $this->executeGitCommand(\sprintf('commit %s -m %s -- %s', $this->signCommit ? '-S' : '', escapeshellarg($commitMsg), $paths));
     }
 
     public function getCurrentBranch(): string

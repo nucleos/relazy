@@ -42,11 +42,11 @@ interface VersionControl
     public function getLocalModifications(): array;
 
     /**
-     * Save the local modifications (commit).
+     * Commit only the given files, leaving all other local modifications untouched.
      *
-     * @param string[] $filter
+     * @param string[] $files
      */
-    public function saveWorkingCopy(string $commitMsg = '', array $filter = []): void;
+    public function saveWorkingCopy(string $commitMsg, array $files): void;
 
     public function publishChanges(?string $remote = null): void;
 }

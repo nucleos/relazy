@@ -29,5 +29,7 @@ final class UpdateVersionAction extends AbstractAction
         $fileContent = preg_replace('/("version":[^,]*,)/', '"version": "'.$newVersion.'",', $fileContent);
 
         file_put_contents($composerFile, $fileContent);
+
+        $context->addModifiedFile($composerFile);
     }
 }
