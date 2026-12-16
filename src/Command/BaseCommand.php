@@ -17,6 +17,7 @@ use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Interaction\InteractionCollector;
+use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Output\Console;
 use Nucleos\Relazy\Output\OutputConsole;
 use Symfony\Component\Console\Command\Command;
@@ -89,6 +90,13 @@ abstract class BaseCommand extends Command
         }
 
         return $currentVersion;
+    }
+
+    final protected function bindInteractionRequests(object $object): void
+    {
+        if ($object instanceof InteractionRequestAware) {
+            $this->informationCollector->registerRequests($object->getInteractionRequest());
+        }
     }
 
     protected function createOutputConsole(InputInterface $input, OutputInterface $output): OutputConsole

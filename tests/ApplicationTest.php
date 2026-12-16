@@ -40,6 +40,7 @@ final class ApplicationTest extends TestCase
         self::assertTrue($application->has('release'));
         self::assertTrue($application->has('current'));
         self::assertTrue($application->has('changes'));
+        self::assertTrue($application->has('next'));
     }
 
     #[TestWith(['list'])]

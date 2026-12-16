@@ -17,7 +17,6 @@ use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
-use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Interaction\InteractionType;
 use Nucleos\Relazy\Output\Console;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -187,13 +186,6 @@ final class ReleaseCommand extends BaseCommand
 
         foreach ([...$config->getStartupActions(), ...$config->getPreReleaseActions(), ...$config->getPostReleaseActions()] as $action) {
             $this->bindInteractionRequests($action);
-        }
-    }
-
-    private function bindInteractionRequests(object $object): void
-    {
-        if ($object instanceof InteractionRequestAware) {
-            $this->informationCollector->registerRequests($object->getInteractionRequest());
         }
     }
 }

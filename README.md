@@ -150,6 +150,16 @@ with a fixed `type`), it is suggested as well.
 | `--raw`     | Print only the version               |
 | `--vcs-tag` | Also print the associated VCS tag    |
 
+### `next`
+
+Shows the version and the changelog entry the next release would create, without changing anything. It never asks
+questions: answers of the version generator are passed as options (e.g. `--type=minor`), otherwise their defaults are
+used.
+
+| Option  | Description                         |
+|---------|-------------------------------------|
+| `--raw` | Print only the next version         |
+
 ### `init`
 
 Writes a default `.relazy.php` into the current directory. `--force` overwrites an existing file.
