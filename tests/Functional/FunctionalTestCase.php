@@ -109,7 +109,9 @@ abstract class FunctionalTestCase extends TestCase
         $persister ??= self::create(TagPersister::class, tagPrefix: $tagPrefix, versionedBranch: $versionedBranch);
         $formatter ??= self::create(SimpleFormatter::class);
 
-        $list = static fn (array $actions): string => '['.implode(', ', $actions).']';
+        $startupActionsList     = self::list($startupActions);
+        $preReleaseActionsList  = self::list($preReleaseActions);
+        $postReleaseActionsList = self::list($postReleaseActions);
 
         $config = <<<PHP
             <?php
@@ -118,9 +120,9 @@ abstract class FunctionalTestCase extends TestCase
                 ->versionGenerator({$generator})
                 ->versionPersister({$persister})
                 ->formatter({$formatter})
-                ->startupActions({$list($startupActions)})
-                ->preReleaseActions({$list($preReleaseActions)})
-                ->postReleaseActions({$list($postReleaseActions)})
+                ->startupActions({$startupActionsList})
+                ->preReleaseActions({$preReleaseActionsList})
+                ->postReleaseActions({$postReleaseActionsList})
             ;
             PHP;
 
@@ -176,5 +178,13 @@ abstract class FunctionalTestCase extends TestCase
             self::create(UpdateAction::class, dumpCommits: $dumpCommits, excludeMergeCommits: $excludeMergeCommits, file: $file),
             self::create(CommitAction::class, filter: [$file ?? 'CHANGELOG']),
         ];
+    }
+
+    /**
+     * @param string[] $actions
+     */
+    private static function list(array $actions): string
+    {
+        return '['.implode(', ', $actions).']';
     }
 }
