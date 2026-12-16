@@ -62,6 +62,15 @@ final class SemanticGenerator implements Generator, InteractionRequestAware
         return $this->incrementStableVersion($currentVersion, $type, $label);
     }
 
+    public function suggestNextVersion(Context $context): ?string
+    {
+        if (null === $this->type || ($this->allowLabel && null === $this->label)) {
+            return null;
+        }
+
+        return $this->generateNextVersion($context);
+    }
+
     public function getInteractionRequest(): array
     {
         $list = [];
