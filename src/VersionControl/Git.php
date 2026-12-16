@@ -77,8 +77,13 @@ final class Git implements VersionControl
     public function publishChanges(?string $remote = null): void
     {
         $remote ??= self::DEFAULT_REMOTE;
+        $branch = $this->getCurrentBranch();
 
-        $this->executeGitCommand(\sprintf('push %s %s', escapeshellarg($remote), escapeshellarg($this->getCurrentBranch())));
+        if ('' === $branch) {
+            throw new RelazyException('Not currently on any branch');
+        }
+
+        $this->executeGitCommand(\sprintf('push %s %s', escapeshellarg($remote), escapeshellarg($branch)));
     }
 
     public function saveWorkingCopy(string $commitMsg, array $files): void
@@ -95,21 +100,12 @@ final class Git implements VersionControl
 
     public function getCurrentBranch(): string
     {
-        $branches = $this->executeGitCommand('branch');
+        return $this->executeGitCommand('branch --show-current')[0] ?? '';
+    }
 
-        foreach ($branches as $branch) {
-            if (!str_starts_with($branch, '* ')) {
-                continue;
-            }
-
-            if (1 === preg_match('/^\*\s\(.*\)$/', $branch)) {
-                continue;
-            }
-
-            return substr($branch, 2);
-        }
-
-        throw new RelazyException('Not currently on any branch');
+    public function isDetached(): bool
+    {
+        return '' === $this->getCurrentBranch();
     }
 
     /**

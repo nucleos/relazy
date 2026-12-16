@@ -62,6 +62,10 @@ final class ReleaseCommand extends BaseCommand
         $config  = $this->getConfig();
         $console = $this->createOutputConsole($input, $output);
 
+        if ($config->getVersionControl()->isDetached()) {
+            throw new RelazyException('Not currently on any branch');
+        }
+
         $this->executeActions($console, $config->getStartupActions(), 'Startup');
 
         $this->informationCollector->handleCommandInput($input);

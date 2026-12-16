@@ -28,6 +28,7 @@ final class NoopTest extends TestCase
         $noop->saveWorkingCopy('msg', ['a']);
 
         self::assertSame('', $noop->getCurrentBranch());
+        self::assertFalse($noop->isDetached());
         self::assertSame([], $noop->getTags());
         self::assertSame([], $noop->getAllModificationsSince('1.0.0'));
         self::assertSame([], $noop->getModifiedFilesSince('1.0.0'));

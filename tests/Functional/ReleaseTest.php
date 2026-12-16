@@ -262,6 +262,28 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertSame(['1.0.0'], $repository->tags());
     }
 
+    public function testCurrentOnDetachedHead(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('0.3.0')->tag('1.0.0')->commit()->detach());
+        $this->writeConfig($repository, 'patch');
+
+        $tester = $this->runCommand('current', ['raw' => true]);
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame('1.0.0', trim($tester->getDisplay()));
+    }
+
+    public function testChangesOnDetachedHead(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit('After release')->detach());
+        $this->writeConfig($repository, 'patch');
+
+        $tester = $this->runCommand('changes');
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertStringContainsString('After release', $tester->getDisplay());
+    }
+
     public function testCurrent(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.2.0')->commit()->tag('1.10.0')->commit());

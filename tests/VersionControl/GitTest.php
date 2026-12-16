@@ -49,17 +49,30 @@ final class GitTest extends TestCase
 
     public function testCurrentBranch(): void
     {
-        self::assertSame('main', (new Git())->getCurrentBranch());
+        $git = new Git();
+
+        self::assertSame('main', $git->getCurrentBranch());
+        self::assertFalse($git->isDetached());
     }
 
     public function testDetachedHeadHasNoBranch(): void
     {
         $this->git('checkout -q --detach');
 
+        $git = new Git();
+
+        self::assertSame('', $git->getCurrentBranch());
+        self::assertTrue($git->isDetached());
+    }
+
+    public function testPublishChangesOnDetachedHead(): void
+    {
+        $this->git('checkout -q --detach');
+
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Not currently on any branch');
 
-        (new Git())->getCurrentBranch();
+        (new Git())->publishChanges();
     }
 
     public function testTags(): void
