@@ -107,7 +107,14 @@ final class ReleaseCommand extends BaseCommand
 
         $context->setDryRun(true === $input->getOption(self::DRY_RUN));
 
-        $newVersion = $config->getGenerator()->generateNextVersion($context);
+        $generator      = $config->getGenerator();
+        $currentVersion = $context->requireCurrentVersion();
+        $newVersion     = $generator->generateNextVersion($context);
+
+        if ($generator->compareVersions($newVersion, $currentVersion) <= 0) {
+            throw new RelazyException(\sprintf('The new version [%s] must be higher than the current version [%s]', $newVersion, $currentVersion));
+        }
+
         $context->setNextVersion($newVersion);
 
         $this->executeActions($console, $config->getPreReleaseActions(), 'Pre-Release');

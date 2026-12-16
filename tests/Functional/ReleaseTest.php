@@ -231,6 +231,19 @@ final class ReleaseTest extends FunctionalTestCase
         ];
     }
 
+    public function testLowerVersionIsRejected(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.1.0-rc1')->commit());
+        $this->writeConfig($repository, 'patch', label: 'alpha', preReleaseActions: $this->changelogActions());
+
+        $tester = $this->runCommand('release');
+
+        self::assertSame(1, $tester->getStatusCode());
+        self::assertStringContainsString('The new version [1.1.0-alpha] must be higher', $tester->getDisplay());
+        self::assertSame(['1.1.0-rc1'], $repository->tags());
+        self::assertFileDoesNotExist($repository->path.'/CHANGELOG');
+    }
+
     public function testDryRunDoesNotCreateTag(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
