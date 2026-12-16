@@ -13,7 +13,6 @@ namespace Nucleos\Relazy\Tests\Functional;
 
 use Generator;
 use Nucleos\Relazy\Application;
-use Nucleos\Relazy\Exception\RelazyException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
@@ -273,14 +272,11 @@ final class ReleaseTest extends TestCase
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit()->detach());
         $this->writeConfig($repository, 'patch');
 
-        $this->expectException(RelazyException::class);
-        $this->expectExceptionMessage('Not currently on any branch');
+        $tester = $this->runCommand('release');
 
-        try {
-            $this->runCommand('release');
-        } finally {
-            self::assertSame(['1.0.0'], $repository->tags());
-        }
+        self::assertSame(1, $tester->getStatusCode());
+        self::assertStringContainsString('Not currently on any branch', $tester->getDisplay());
+        self::assertSame(['1.0.0'], $repository->tags());
     }
 
     public function testCurrent(): void
