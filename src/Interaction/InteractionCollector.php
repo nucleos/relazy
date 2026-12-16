@@ -78,6 +78,17 @@ final class InteractionCollector implements InteractionCollection
     }
 
     /**
+     * @return string[] names of required questions without a value or default
+     */
+    public function getMissingRequiredNames(): array
+    {
+        return array_keys(array_filter(
+            $this->requests,
+            static fn (InteractionRequest $request): bool => $request->isAvailableForInteractive() && $request->isMissing()
+        ));
+    }
+
+    /**
      * @return array<string, InteractiveQuestion>
      */
     public function getInteractiveQuestions(): array

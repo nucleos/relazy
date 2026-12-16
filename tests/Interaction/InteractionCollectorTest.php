@@ -51,6 +51,23 @@ final class InteractionCollectorTest extends TestCase
     }
 
     #[Test]
+    public function missingRequiredNames(): void
+    {
+        $collector = new InteractionCollector();
+        $collector->registerRequests([
+            new InteractionRequest('required', InteractionType::TEXT),
+            new InteractionRequest('answered', InteractionType::TEXT),
+            new InteractionRequest('optional', InteractionType::TEXT, ['optional' => true]),
+            new InteractionRequest('defaulted', InteractionType::TEXT, ['default' => 'x']),
+            new InteractionRequest('confirmation', InteractionType::CONFIRMATION),
+            new InteractionRequest('runtime', InteractionType::YES_NO, ['interactive' => false]),
+        ]);
+        $collector->setValue('answered', 'yes');
+
+        self::assertSame(['required'], $collector->getMissingRequiredNames());
+    }
+
+    #[Test]
     public function values(): void
     {
         $collector = new InteractionCollector();
