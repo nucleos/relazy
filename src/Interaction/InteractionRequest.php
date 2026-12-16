@@ -131,10 +131,10 @@ final class InteractionRequest
     public function validate(mixed $value): mixed
     {
         return match ($this->type) {
-            InteractionType::CHOICE => $this->validateChoice($value),
-            InteractionType::TEXT   => $this->validateText($value),
-            InteractionType::YES_NO => $this->validateYesNo($value),
-            default                 => $value,
+            InteractionType::CHOICE       => $this->validateChoice($value),
+            InteractionType::TEXT         => $this->validateText($value),
+            InteractionType::YES_NO       => $this->validateYesNo($value),
+            InteractionType::CONFIRMATION => $this->validateConfirmation($value),
         };
     }
 
@@ -174,12 +174,25 @@ final class InteractionRequest
 
     private function validateYesNo(mixed $value): string
     {
-        $answer = lcfirst((string) $value[0]);
+        $answer = \is_bool($value) ? ($value ? 'y' : 'n') : strtolower(substr((string) $value, 0, 1));
 
         if ('y' !== $answer && 'n' !== $answer) {
             throw new InvalidArgumentException("Must be 'y' or 'n'");
         }
 
         return $answer;
+    }
+
+    private function validateConfirmation(mixed $value): bool
+    {
+        if (\is_bool($value)) {
+            return $value;
+        }
+
+        return match (strtolower(trim((string) $value))) {
+            'y', 'yes', 'true', '1'     => true,
+            'n', 'no', 'false', '0', '' => false,
+            default                     => throw new InvalidArgumentException("Must be 'y' or 'n'"),
+        };
     }
 }

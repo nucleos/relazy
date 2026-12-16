@@ -29,7 +29,7 @@ abstract class AbstractComposerCommandAction extends AbstractAction
         $process = $this->executeCommand($console, $this->composer.' '.$this->getSubCommand());
 
         if (0 !== $process->getExitCode()) {
-            throw new CommandException(\sprintf('%s is invalid', self::COMPOSER_JSON_FILE));
+            throw new CommandException(\sprintf('composer %s failed', $this->getSubCommand()));
         }
     }
 
