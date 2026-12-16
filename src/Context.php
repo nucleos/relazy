@@ -20,23 +20,9 @@ use Nucleos\Relazy\VersionControl\VersionControl;
 
 final class Context
 {
-    public Generator $versionGenerator;
-
-    public Persister $versionPersister;
-
-    public Formatter $formatter;
-
     private bool $dryRun = false;
 
-    private ?string $currentVersion = null;
-
     private ?string $nextVersion = null;
-
-    private ?string $initialVersion = null;
-
-    private ?string $releaseVersion = null;
-
-    private ?string $versionRegexPattern = null;
 
     /**
      * @var array<string, true>
@@ -46,37 +32,31 @@ final class Context
     public function __construct(
         private readonly InteractionCollection $interactionCollection,
         private readonly VersionControl $versionControl,
-        private readonly string $projectRoot
+        private readonly string $projectRoot,
+        public readonly Generator $versionGenerator,
+        public readonly Persister $versionPersister,
+        public readonly Formatter $formatter,
+        private readonly ?string $initialVersion = null,
+        private readonly ?string $versionRegexPattern = null,
+        private ?string $currentVersion = null
     ) {}
+
+    public function withCurrentVersion(?string $currentVersion): self
+    {
+        $context                 = clone $this;
+        $context->currentVersion = $currentVersion;
+
+        return $context;
+    }
 
     public function getInitialVersion(): ?string
     {
         return $this->initialVersion;
     }
 
-    public function setInitialVersion(string $initialVersion): void
-    {
-        $this->initialVersion = $initialVersion;
-    }
-
-    public function getReleaseVersion(): ?string
-    {
-        return $this->releaseVersion;
-    }
-
-    public function setReleaseVersion(string $releaseVersion): void
-    {
-        $this->releaseVersion = $releaseVersion;
-    }
-
     public function getVersionRegexPattern(): ?string
     {
         return $this->versionRegexPattern;
-    }
-
-    public function setVersionRegexPattern(string $versionRegex): void
-    {
-        $this->versionRegexPattern = $versionRegex;
     }
 
     public function isDryRun(): bool
@@ -105,11 +85,6 @@ final class Context
     public function requireCurrentVersion(): string
     {
         return $this->currentVersion ?? throw CommandOrderException::forField('current version');
-    }
-
-    public function setCurrentVersion(?string $currentVersion): void
-    {
-        $this->currentVersion = $currentVersion;
     }
 
     public function getNextVersion(): ?string
