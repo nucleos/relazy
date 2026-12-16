@@ -133,6 +133,20 @@ return (new RelazyConfig(new Git()))
 ;
 ```
 
+To preview the changelog entry before releasing, add `ChangelogPreviewAction` to `startupActions`
+(e.g. between `LastChangesAction` and `CurrentVersionAction`). Remove it to disable the preview.
+It accepts the same `excludeMergeCommits` option as `UpdateAction`:
+
+```php
+use Nucleos\Relazy\Action\Changelog\ChangelogPreviewAction;
+
+$config->startupActions([
+    new LastChangesAction(),
+    new ChangelogPreviewAction(),
+    new CurrentVersionAction(),
+]);
+```
+
 Extend it
 ---------
 
