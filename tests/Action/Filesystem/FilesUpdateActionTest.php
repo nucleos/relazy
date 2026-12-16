@@ -87,6 +87,41 @@ final class FilesUpdateActionTest extends TestCase
         self::assertSame('v2.0.0 and 2.0.0', file_get_contents('version.txt'));
     }
 
+    public function testReplacesOnlyWholeVersionWithoutPattern(): void
+    {
+        file_put_contents('version.txt', "1.0.0\n11.0.0\n1.0.0.1\n21.0.0-rc\nv1.0.0.\n");
+
+        (new FilesUpdateAction(['version.txt' => null]))->execute($this->context('1.0.0', '1.0.1'), (new TestConsole())->console);
+
+        self::assertSame("1.0.1\n11.0.0\n1.0.0.1\n21.0.0-rc\nv1.0.1.\n", file_get_contents('version.txt'));
+    }
+
+    public function testVersionOnlyWithinLongerVersion(): void
+    {
+        file_put_contents('version.txt', '11.0.0');
+
+        $this->expectException(CommandException::class);
+        $this->expectExceptionMessage('does not contain the current version 1.0.0');
+
+        (new FilesUpdateAction(['version.txt' => null]))->execute($this->context('1.0.0', '1.0.1'), (new TestConsole())->console);
+    }
+
+    public function testNoFileIsWrittenWhenOneFails(): void
+    {
+        file_put_contents('a.txt', '1.0.0');
+        file_put_contents('b.txt', 'nothing here');
+        $context = $this->context('1.0.0', '1.0.1');
+
+        try {
+            (new FilesUpdateAction(['a.txt' => null, 'b.txt' => null]))->execute($context, (new TestConsole())->console);
+            self::fail('Expected an exception');
+        } catch (CommandException) {
+        }
+
+        self::assertSame('1.0.0', file_get_contents('a.txt'));
+        self::assertSame([], $context->getModifiedFiles());
+    }
+
     public function testResolvesFileRelativeToProjectRoot(): void
     {
         mkdir('sub');
