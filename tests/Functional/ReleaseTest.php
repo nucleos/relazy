@@ -44,6 +44,8 @@ final class ReleaseTest extends FunctionalTestCase
     }
 
     /**
+     * @SuppressWarnings("PHPMD.ExcessiveMethodLength")
+     *
      * @return Generator<string, array<string, mixed>>
      */
     public static function provideReleaseCases(): iterable

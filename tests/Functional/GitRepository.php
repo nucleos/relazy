@@ -16,6 +16,8 @@ use Symfony\Component\Process\Process;
 
 /**
  * Throwaway git repository used to build commit histories for functional tests.
+ *
+ * @SuppressWarnings("PHPMD.TooManyPublicMethods")
  */
 final class GitRepository
 {

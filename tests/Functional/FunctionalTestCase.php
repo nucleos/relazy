@@ -84,6 +84,8 @@ abstract class FunctionalTestCase extends TestCase
     }
 
     /**
+     * @SuppressWarnings("PHPMD.ExcessiveParameterList")
+     *
      * @param string[] $startupActions
      * @param string[] $preReleaseActions
      * @param string[] $postReleaseActions
