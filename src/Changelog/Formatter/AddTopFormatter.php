@@ -46,7 +46,7 @@ final class AddTopFormatter implements Formatter
     ): array {
         $pos = 0;
 
-        if (null === $comment) {
+        if (null !== $comment) {
             array_splice($lines, $pos, 0, [$comment, '']);
         }
 

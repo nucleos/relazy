@@ -55,7 +55,7 @@ final class FilesUpdateAction extends BaseAction
             $originalFile = $file;
 
             if (!file_exists($file)) {
-                $file = $context->getProjectRoot().$file;
+                $file = $context->getProjectRoot().'/'.$file;
             }
 
             if (!file_exists($file)) {
@@ -74,8 +74,6 @@ final class FilesUpdateAction extends BaseAction
 
     private function updateFile(string $filename, ?string $pattern, string $currentVersion, string $nextVersion): void
     {
-        echo $filename;
-
         $content = file_get_contents($filename);
 
         if (false === $content) {

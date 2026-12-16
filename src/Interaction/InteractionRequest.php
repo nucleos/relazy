@@ -153,8 +153,20 @@ final class InteractionRequest
 
                 break;
 
+            case InteractionType::CONFIRMATION:
+                $value = match (true) {
+                    \is_bool($value) => $value,
+                    default           => match (strtolower(trim((string) $value))) {
+                        'y', 'yes', 'true', '1' => true,
+                        'n', 'no', 'false', '0', '' => false,
+                        default => throw new InvalidArgumentException("Must be 'y' or 'n'"),
+                    },
+                };
+
+                break;
+
             case InteractionType::YES_NO:
-                $value = lcfirst((string) $value[0]);
+                $value = \is_bool($value) ? ($value ? 'y' : 'n') : strtolower(substr((string) $value, 0, 1));
                 $this->validateValue($value, static function ($v): bool {
                     return 'y' === $v || 'n' === $v;
                 }, "Must be 'y' or 'n'");

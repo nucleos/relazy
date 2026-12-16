@@ -27,7 +27,7 @@ final class PhpCsFixerAction extends BaseAction
     public function __construct(?string $command = null, ?string $parameter = null, ?int $expectedExitCode = null, ?int $timeout = null)
     {
         $this->command          = $command          ?? 'vendor/bin/php-cs-fixer';
-        $this->parameter        = $parameter        ?? 'analyse --verbose --no-interaction';
+        $this->parameter        = $parameter        ?? 'fix --dry-run --diff --verbose --no-interaction';
         $this->expectedExitCode = $expectedExitCode ?? 0;
         $this->timeout          = $timeout;
     }
@@ -36,8 +36,8 @@ final class PhpCsFixerAction extends BaseAction
     {
         $command = $this->command.' '.$this->parameter;
 
-        if ($context->isDryRun()) {
-            $command = ' --dry-run';
+        if ($context->isDryRun() && !str_contains($command, '--dry-run')) {
+            $command .= ' --dry-run';
         }
 
         $process = $this->executeCommand($console, $command, $this->timeout);

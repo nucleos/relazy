@@ -156,7 +156,7 @@ final class TagPersister implements Persister
     private function getPrefixedVersions(Context $context, array $versions): array
     {
         $currentBranch = $context->getVersionControl()->getCurrentBranch();
-        $branchPrefix  = preg_replace('/^(\d+(?:\.\d)?(?:\.\d)?\.?).*/', '$1', $currentBranch) ?? '';
+        $branchPrefix  = preg_replace('/^(\d+(?:\.\d+)?(?:\.\d+)?\.?).*/', '$1', $currentBranch) ?? '';
 
         if ('' === $currentBranch) {
             return [];

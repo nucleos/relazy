@@ -23,7 +23,7 @@ final class CurrentVersionAction extends BaseAction
 
             $console->writeLine(\sprintf('<yellow>%s</yellow>', $currentVersion));
         } catch (Exception $e) {
-            $console->writeWarning('No modification found: '.$e->getMessage());
+            $console->writeWarning('Could not determine current version: '.$e->getMessage());
         }
     }
 }

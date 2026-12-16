@@ -114,7 +114,7 @@ final class DependencyStabilityCheckAction extends AbstractAction
     private function checkDependencies(array $dependencyList, array $allowList = []): void
     {
         foreach ($dependencyList as $dependency => $version) {
-            if (!$this->startsWith($version, 'dev-') && !$this->endsWith($version, '@dev')) {
+            if (!str_starts_with($version, 'dev-') && !str_ends_with($version, '@dev')) {
                 continue;
             }
 
@@ -127,15 +127,5 @@ final class DependencyStabilityCheckAction extends AbstractAction
                 $dependency
             ));
         }
-    }
-
-    private function startsWith(string $haystack, string $needle): bool
-    {
-        return $haystack[0] === $needle[0] ? str_starts_with($haystack, $needle) : false;
-    }
-
-    private function endsWith(string $haystack, string $needle): bool
-    {
-        return '' === $needle || str_ends_with($haystack, $needle);
     }
 }

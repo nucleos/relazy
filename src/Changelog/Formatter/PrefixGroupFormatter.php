@@ -100,7 +100,7 @@ final class PrefixGroupFormatter implements Formatter
 
     public function getLastVersionRegex(): string
     {
-        return '/\[(\d+\.\d+\.\d+.*)\]/';
+        return '/\[(\d+\.\d+\.\d+[^\]]*)\]/';
     }
 
     private function getFormattedDate(): string
@@ -156,7 +156,7 @@ final class PrefixGroupFormatter implements Formatter
                 continue;
             }
 
-            preg_match('/^([0-9A-f]+) (?:\[(.*)\] )?(.*)/', $line, $matches, PREG_UNMATCHED_AS_NULL);
+            preg_match('/^([0-9A-Fa-f]+) (?:\[(.*)\] )?(.*)/', $line, $matches, PREG_UNMATCHED_AS_NULL);
 
             $type = strtoupper($matches[2] ?? $this->defaultGroup);
             $line = \sprintf('- [%s] %s', $matches[1] ?? '', $matches[3] ?? '');
