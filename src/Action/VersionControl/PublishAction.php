@@ -43,7 +43,7 @@ final class PublishAction extends BaseAction implements InteractionRequestAware
     public function execute(Context $context, Console $console): void
     {
         if ($this->askConfirmation && !$this->isPublishConfirmed($context, $console)) {
-            $console->writeError('requested to be ignored');
+            $console->writeError('requested to be ignored (use --auto-publish to publish without asking)');
 
             return;
         }
