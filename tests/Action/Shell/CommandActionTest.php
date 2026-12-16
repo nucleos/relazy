@@ -16,13 +16,15 @@ use Nucleos\Relazy\Exception\CommandException;
 use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 
 #[CoversClass(CommandAction::class)]
 final class CommandActionTest extends TestCase
 {
-    public function testOutputIsForwarded(): void
+    #[Test]
+    public function outputIsForwarded(): void
     {
         $console = new TestConsole();
 
@@ -33,7 +35,8 @@ final class CommandActionTest extends TestCase
         self::assertStringContainsString('hello', $output);
     }
 
-    public function testStderrIsForwarded(): void
+    #[Test]
+    public function stderrIsForwarded(): void
     {
         $console = new TestConsole();
 
@@ -42,7 +45,8 @@ final class CommandActionTest extends TestCase
         self::assertStringContainsString('oops', $console->fetch());
     }
 
-    public function testOutputCanBeSuppressed(): void
+    #[Test]
+    public function outputCanBeSuppressed(): void
     {
         $console = new TestConsole();
 
@@ -53,7 +57,8 @@ final class CommandActionTest extends TestCase
         self::assertSame(1, substr_count($output, 'hello'));
     }
 
-    public function testFailureThrows(): void
+    #[Test]
+    public function failureThrows(): void
     {
         $this->expectException(CommandException::class);
         $this->expectExceptionMessage('Command [exit 3] exit with code 3');
@@ -61,14 +66,16 @@ final class CommandActionTest extends TestCase
         (new CommandAction('exit 3'))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testFailureCanBeIgnored(): void
+    #[Test]
+    public function failureCanBeIgnored(): void
     {
         $this->expectNotToPerformAssertions();
 
         (new CommandAction('exit 3', stopOnError: false))->execute(ContextFactory::create(), (new TestConsole())->console);
     }
 
-    public function testDryRunSkipsExecution(): void
+    #[Test]
+    public function dryRunSkipsExecution(): void
     {
         $context = ContextFactory::create();
         $context->setDryRun(true);
@@ -79,7 +86,8 @@ final class CommandActionTest extends TestCase
         self::assertStringContainsString('Skipping execution in dry run mode', $console->fetch());
     }
 
-    public function testTimeoutIsApplied(): void
+    #[Test]
+    public function timeoutIsApplied(): void
     {
         $this->expectException(ProcessTimedOutException::class);
 

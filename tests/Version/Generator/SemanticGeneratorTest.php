@@ -19,13 +19,15 @@ use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(SemanticGenerator::class)]
 final class SemanticGeneratorTest extends TestCase
 {
     #[DataProvider('provideGenerateNextVersionCases')]
-    public function testGenerateNextVersion(string $current, string $type, string $expected, ?string $label, ?bool $allowLabel): void
+    #[Test]
+    public function generateNextVersion(string $current, string $type, string $expected, ?string $label, ?bool $allowLabel): void
     {
         $context = ContextFactory::create(currentVersion: $current);
 
@@ -61,7 +63,8 @@ final class SemanticGeneratorTest extends TestCase
     }
 
     #[DataProvider('provideSuggestNextVersionCases')]
-    public function testSuggestNextVersion(SemanticGenerator $generator, string $current, ?string $expected): void
+    #[Test]
+    public function suggestNextVersion(SemanticGenerator $generator, string $current, ?string $expected): void
     {
         $context = ContextFactory::create(currentVersion: $current);
 
@@ -82,7 +85,8 @@ final class SemanticGeneratorTest extends TestCase
         yield 'label is asked' => [new SemanticGenerator(allowLabel: true, type: 'patch'), '1.2.3', null];
     }
 
-    public function testGenerateNextVersionUsesCollectedValues(): void
+    #[Test]
+    public function generateNextVersionUsesCollectedValues(): void
     {
         $generator = new SemanticGenerator(allowLabel: true);
 
@@ -96,7 +100,8 @@ final class SemanticGeneratorTest extends TestCase
         self::assertSame('1.3.0-beta', $generator->generateNextVersion($context));
     }
 
-    public function testGenerateNextVersionWithInvalidVersion(): void
+    #[Test]
+    public function generateNextVersionWithInvalidVersion(): void
     {
         $context = ContextFactory::create(currentVersion: '1.2');
 
@@ -106,7 +111,8 @@ final class SemanticGeneratorTest extends TestCase
         (new SemanticGenerator(type: 'patch'))->generateNextVersion($context);
     }
 
-    public function testGenerateNextVersionRequiresCurrentVersion(): void
+    #[Test]
+    public function generateNextVersionRequiresCurrentVersion(): void
     {
         $context = ContextFactory::create();
 
@@ -115,7 +121,8 @@ final class SemanticGeneratorTest extends TestCase
         (new SemanticGenerator(type: 'patch'))->generateNextVersion($context);
     }
 
-    public function testInteractionRequestsWithoutPresets(): void
+    #[Test]
+    public function interactionRequestsWithoutPresets(): void
     {
         $requests = (new SemanticGenerator(allowLabel: true))->getInteractionRequest();
 
@@ -129,7 +136,8 @@ final class SemanticGeneratorTest extends TestCase
         self::assertSame(['rc', 'beta', 'alpha', 'none'], $requests[1]->getOption('choices'));
     }
 
-    public function testInteractionRequestsWithoutLabelSupport(): void
+    #[Test]
+    public function interactionRequestsWithoutLabelSupport(): void
     {
         $requests = (new SemanticGenerator())->getInteractionRequest();
 
@@ -138,14 +146,16 @@ final class SemanticGeneratorTest extends TestCase
         self::assertSame(['major', 'minor', 'patch'], $requests[0]->getOption('choices'));
     }
 
-    public function testInteractionRequestsWithPresets(): void
+    #[Test]
+    public function interactionRequestsWithPresets(): void
     {
         self::assertSame([], (new SemanticGenerator('rc', true, 'patch'))->getInteractionRequest());
         self::assertSame([], (new SemanticGenerator(null, false, 'patch'))->getInteractionRequest());
         self::assertCount(1, (new SemanticGenerator(null, true, 'patch'))->getInteractionRequest());
     }
 
-    public function testHelpers(): void
+    #[Test]
+    public function helpers(): void
     {
         $generator = new SemanticGenerator();
 

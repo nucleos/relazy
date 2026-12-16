@@ -16,13 +16,15 @@ use Nucleos\Relazy\Changelog\Formatter\MarkdownFormatter;
 use Nucleos\Relazy\Changelog\Formatter\PrefixGroupFormatter;
 use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Changelog creation and formatting during a release.
  */
 final class ChangelogTest extends FunctionalTestCase
 {
-    public function testChangelogIsCreatedOnFirstRelease(): void
+    #[Test]
+    public function changelogIsCreatedOnFirstRelease(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit('Initial work'));
         $this->writeConfig($repository, 'patch', preReleaseActions: $this->changelogActions());
@@ -38,7 +40,8 @@ final class ChangelogTest extends FunctionalTestCase
         self::assertTrue($repository->isClean());
     }
 
-    public function testChangelogContainsCommitsSinceLastRelease(): void
+    #[Test]
+    public function changelogContainsCommitsSinceLastRelease(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->commit('Old change')->tag('1.0.0')->commit('Fix the bug')->commit('Add the feature'));
@@ -55,7 +58,8 @@ final class ChangelogTest extends FunctionalTestCase
         self::assertStringNotContainsString('Old change', $changelog);
     }
 
-    public function testChangelogKeepsOlderReleases(): void
+    #[Test]
+    public function changelogKeepsOlderReleases(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit('First change'));
         $this->writeConfig($repository, 'patch', preReleaseActions: $this->changelogActions());
@@ -78,7 +82,8 @@ final class ChangelogTest extends FunctionalTestCase
         self::assertTrue($repository->isClean());
     }
 
-    public function testChangelogExcludesMergeCommitsByDefault(): void
+    #[Test]
+    public function changelogExcludesMergeCommitsByDefault(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->commit()->tag('1.0.0')
@@ -93,7 +98,8 @@ final class ChangelogTest extends FunctionalTestCase
         self::assertStringNotContainsString('Merge feature', $changelog);
     }
 
-    public function testChangelogCanIncludeMergeCommits(): void
+    #[Test]
+    public function changelogCanIncludeMergeCommits(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->commit()->tag('1.0.0')
@@ -106,7 +112,8 @@ final class ChangelogTest extends FunctionalTestCase
         self::assertStringContainsString('Merge feature', $this->read($repository, 'CHANGELOG'));
     }
 
-    public function testChangelogWithoutCommitDump(): void
+    #[Test]
+    public function changelogWithoutCommitDump(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit('Some change'));
         $this->writeConfig($repository, 'patch', preReleaseActions: $this->changelogActions(dumpCommits: false));
@@ -118,7 +125,8 @@ final class ChangelogTest extends FunctionalTestCase
         self::assertStringNotContainsString('Some change', $changelog);
     }
 
-    public function testChangelogContainsReleaseComment(): void
+    #[Test]
+    public function changelogContainsReleaseComment(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', preReleaseActions: $this->changelogActions());
@@ -128,7 +136,8 @@ final class ChangelogTest extends FunctionalTestCase
         self::assertStringContainsString('1.0.1  Hello world', $this->read($repository, 'CHANGELOG'));
     }
 
-    public function testChangelogIsWrittenToConfiguredFile(): void
+    #[Test]
+    public function changelogIsWrittenToConfiguredFile(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', preReleaseActions: $this->changelogActions(file: 'CHANGES.txt'));
@@ -141,7 +150,8 @@ final class ChangelogTest extends FunctionalTestCase
     }
 
     #[DataProvider('provideChangelogFormattersCases')]
-    public function testChangelogFormatters(string $formatter, string $expected, bool $needsType): void
+    #[Test]
+    public function changelogFormatters(string $formatter, string $expected, bool $needsType): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->commit('Old')->tag('1.0.0')->commit('[Fixed] Repair the thing')->commit('Plain change'));

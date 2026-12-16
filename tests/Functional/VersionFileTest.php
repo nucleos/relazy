@@ -15,13 +15,15 @@ use Nucleos\Relazy\Action\Changelog\UpdateAction;
 use Nucleos\Relazy\Action\Composer\UpdateVersionAction;
 use Nucleos\Relazy\Action\Filesystem\FilesUpdateAction;
 use Nucleos\Relazy\Action\VersionControl\CommitAction;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Version replacement in project files during a release.
  */
 final class VersionFileTest extends FunctionalTestCase
 {
-    public function testDryRunDoesNotWriteAnything(): void
+    #[Test]
+    public function dryRunDoesNotWriteAnything(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', preReleaseActions: [
@@ -40,7 +42,8 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertTrue($repository->isClean());
     }
 
-    public function testVersionInFileIsUpdated(): void
+    #[Test]
+    public function versionInFileIsUpdated(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->addFile('VERSION')->tag('1.0.0')->commit());
@@ -59,7 +62,8 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertSame($repository->revision('HEAD'), $repository->revision('1.1.0'));
     }
 
-    public function testVersionInFileIsReplacedOnlyWhereThePatternMatches(): void
+    #[Test]
+    public function versionInFileIsReplacedOnlyWhereThePatternMatches(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         file_put_contents($repository->path.'/package.json', <<<'JSON'
@@ -84,7 +88,8 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertSame('chore: bump to 1.0.1', $repository->subject());
     }
 
-    public function testMultipleFilesAreUpdated(): void
+    #[Test]
+    public function multipleFilesAreUpdated(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         file_put_contents($repository->path.'/VERSION', '1.0.0');
@@ -101,7 +106,8 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertEqualsCanonicalizing(['README.md', 'VERSION'], $repository->filesOf());
     }
 
-    public function testMissingVersionFileAbortsRelease(): void
+    #[Test]
+    public function missingVersionFileAbortsRelease(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', preReleaseActions: [
@@ -115,7 +121,8 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertSame(['1.0.0'], $repository->tags());
     }
 
-    public function testVersionFileWithoutCurrentVersionAbortsRelease(): void
+    #[Test]
+    public function versionFileWithoutCurrentVersionAbortsRelease(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         file_put_contents($repository->path.'/VERSION', '0.9.0');
@@ -132,7 +139,8 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertSame(['1.0.0'], $repository->tags());
     }
 
-    public function testComposerVersionIsUpdated(): void
+    #[Test]
+    public function composerVersionIsUpdated(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         file_put_contents($repository->path.'/composer.json', "{\n    \"name\": \"demo/demo\",\n    \"version\": \"1.0.0\"\n}\n");
@@ -149,7 +157,8 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertSame($repository->revision('HEAD'), $repository->revision('1.1.0'));
     }
 
-    public function testComposerWithoutVersionFieldStillReleases(): void
+    #[Test]
+    public function composerWithoutVersionFieldStillReleases(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         file_put_contents($repository->path.'/composer.json', "{\n    \"name\": \"demo/demo\"\n}\n");
@@ -163,7 +172,8 @@ final class VersionFileTest extends FunctionalTestCase
         self::assertContains('1.0.1', $repository->tags());
     }
 
-    public function testChangelogAndVersionFilesAreCommittedTogether(): void
+    #[Test]
+    public function changelogAndVersionFilesAreCommittedTogether(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit('A change'));
         file_put_contents($repository->path.'/composer.json', "{\n    \"version\": \"1.0.0\"\n}\n");

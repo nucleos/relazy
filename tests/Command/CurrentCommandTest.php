@@ -16,6 +16,7 @@ use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Tests\Support\CommandFactory;
 use Nucleos\Relazy\Tests\Support\ProjectFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -30,7 +31,8 @@ final class CurrentCommandTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testNoRelease(): void
+    #[Test]
+    public function noRelease(): void
     {
         $this->createProject();
 
@@ -40,7 +42,8 @@ final class CurrentCommandTest extends TestCase
         self::assertSame("There is no existing tag\n", $tester->getDisplay());
     }
 
-    public function testCurrentRelease(): void
+    #[Test]
+    public function currentRelease(): void
     {
         $this->createProject();
         $this->git('tag 1.2.3');
@@ -51,7 +54,8 @@ final class CurrentCommandTest extends TestCase
         self::assertSame("Current release is: 1.2.3\n", $tester->getDisplay());
     }
 
-    public function testRawVersion(): void
+    #[Test]
+    public function rawVersion(): void
     {
         $this->createProject();
         $this->git('tag 1.2.3');
@@ -62,7 +66,8 @@ final class CurrentCommandTest extends TestCase
         self::assertSame("1.2.3\n", $tester->getDisplay());
     }
 
-    public function testVcsTag(): void
+    #[Test]
+    public function vcsTag(): void
     {
         $this->createProject();
         $this->git('tag 1.2.3');
@@ -73,7 +78,8 @@ final class CurrentCommandTest extends TestCase
         self::assertSame("Current release is: 1.2.3 (VCS tag: 1.2.3)\n", $tester->getDisplay());
     }
 
-    public function testSuggestsNextVersionForFixedReleaseType(): void
+    #[Test]
+    public function suggestsNextVersionForFixedReleaseType(): void
     {
         $this->createProject();
         $this->git('tag 1.2.3');
@@ -86,7 +92,8 @@ final class CurrentCommandTest extends TestCase
         self::assertStringContainsString('Suggested next release is: 1.3.0', $tester->getDisplay());
     }
 
-    public function testDoesNotSuggestWhenReleaseTypeIsAsked(): void
+    #[Test]
+    public function doesNotSuggestWhenReleaseTypeIsAsked(): void
     {
         $this->createProject();
         $this->git('tag 1.2.3');
@@ -97,7 +104,8 @@ final class CurrentCommandTest extends TestCase
         self::assertStringNotContainsString('Suggested next release', $tester->getDisplay());
     }
 
-    public function testRawOutputOmitsSuggestion(): void
+    #[Test]
+    public function rawOutputOmitsSuggestion(): void
     {
         $this->createProject();
         $this->git('tag 1.2.3');
@@ -109,7 +117,8 @@ final class CurrentCommandTest extends TestCase
         self::assertSame("1.2.3\n", $tester->getDisplay());
     }
 
-    public function testRawVcsTag(): void
+    #[Test]
+    public function rawVcsTag(): void
     {
         $this->createProject();
         $this->git('tag 1.2.3');
@@ -120,7 +129,8 @@ final class CurrentCommandTest extends TestCase
         self::assertSame("1.2.3\n", $tester->getDisplay());
     }
 
-    public function testMissingConfigFile(): void
+    #[Test]
+    public function missingConfigFile(): void
     {
         $this->createProject();
         unlink('.relazy.php');
@@ -131,7 +141,8 @@ final class CurrentCommandTest extends TestCase
         (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
     }
 
-    public function testInvalidConfigFile(): void
+    #[Test]
+    public function invalidConfigFile(): void
     {
         $this->createProject("return 'nope';");
 
@@ -141,7 +152,8 @@ final class CurrentCommandTest extends TestCase
         (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
     }
 
-    public function testThrowingConfigFile(): void
+    #[Test]
+    public function throwingConfigFile(): void
     {
         $this->createProject("throw new \\Exception('boom');");
 
@@ -151,7 +163,8 @@ final class CurrentCommandTest extends TestCase
         (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute([]);
     }
 
-    public function testConfigFileWithSyntaxError(): void
+    #[Test]
+    public function configFileWithSyntaxError(): void
     {
         $this->createProject('syntax error');
 

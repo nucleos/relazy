@@ -16,12 +16,14 @@ use Nucleos\Relazy\Interaction\InteractionType;
 use Nucleos\Relazy\Output\OutputConsole;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(OutputConsole::class)]
 final class OutputConsoleTest extends TestCase
 {
-    public function testWriteLineAndWrite(): void
+    #[Test]
+    public function writeLineAndWrite(): void
     {
         $test = new TestConsole();
         $test->console->write('a');
@@ -32,14 +34,16 @@ final class OutputConsoleTest extends TestCase
         self::assertSame("abc\n\n", $test->fetch());
     }
 
-    public function testGetOutput(): void
+    #[Test]
+    public function getOutput(): void
     {
         $test = new TestConsole();
 
         self::assertSame($test->output, $test->console->getOutput());
     }
 
-    public function testIndentation(): void
+    #[Test]
+    public function indentation(): void
     {
         $test = new TestConsole();
         $test->console->indent();
@@ -54,7 +58,8 @@ final class OutputConsoleTest extends TestCase
         self::assertSame("    one\n            three\n    one again\nzero\n", $test->fetch());
     }
 
-    public function testResetIndentation(): void
+    #[Test]
+    public function resetIndentation(): void
     {
         $test = new TestConsole();
         $test->console->indent(3);
@@ -64,7 +69,8 @@ final class OutputConsoleTest extends TestCase
         self::assertSame("x\n", $test->fetch());
     }
 
-    public function testIndentationOnlyAppliedAtLineStartAndMultilineText(): void
+    #[Test]
+    public function indentationOnlyAppliedAtLineStartAndMultilineText(): void
     {
         $test = new TestConsole();
         $test->console->indent();
@@ -75,7 +81,8 @@ final class OutputConsoleTest extends TestCase
         self::assertSame("    abc\n    d\n", $test->fetch());
     }
 
-    public function testWriteWarningAndError(): void
+    #[Test]
+    public function writeWarningAndError(): void
     {
         $test = new TestConsole();
         $test->console->writeWarning('warn');
@@ -84,7 +91,8 @@ final class OutputConsoleTest extends TestCase
         self::assertSame("warn\nerr\n", $test->fetch());
     }
 
-    public function testWriteTitle(): void
+    #[Test]
+    public function writeTitle(): void
     {
         $test = new TestConsole();
         $test->console->writeTitle('Release');
@@ -92,13 +100,15 @@ final class OutputConsoleTest extends TestCase
         self::assertSame("\n Release \n\n", $test->fetch());
     }
 
-    public function testConfirm(): void
+    #[Test]
+    public function confirm(): void
     {
         self::assertTrue((new TestConsole("y\n"))->console->confirm('Sure?'));
         self::assertFalse((new TestConsole("n\n"))->console->confirm('Sure?'));
     }
 
-    public function testConfirmWithoutInteractionIsDeclined(): void
+    #[Test]
+    public function confirmWithoutInteractionIsDeclined(): void
     {
         $test = new TestConsole("y\n");
         $test->input->setInteractive(false);
@@ -106,7 +116,8 @@ final class OutputConsoleTest extends TestCase
         self::assertFalse($test->console->confirm('Sure?'));
     }
 
-    public function testAskQuestion(): void
+    #[Test]
+    public function askQuestion(): void
     {
         $request = new InteractionRequest('type', InteractionType::CHOICE, [
             'description'       => 'type',
@@ -120,7 +131,8 @@ final class OutputConsoleTest extends TestCase
         self::assertStringContainsString('1) Please provide type', $test->fetch());
     }
 
-    public function testAskQuestionWithoutPositionUsesDefault(): void
+    #[Test]
+    public function askQuestionWithoutPositionUsesDefault(): void
     {
         $test    = new TestConsole("\n");
         $request = new InteractionRequest('name', InteractionType::TEXT, ['description' => 'name', 'default' => 'dflt']);
@@ -129,7 +141,8 @@ final class OutputConsoleTest extends TestCase
         self::assertStringNotContainsString(') Please', $test->fetch());
     }
 
-    public function testAskHiddenQuestion(): void
+    #[Test]
+    public function askHiddenQuestion(): void
     {
         $test    = new TestConsole("secret\n");
         $request = new InteractionRequest('name', InteractionType::TEXT, ['description' => 'name', 'hidden_answer' => true]);

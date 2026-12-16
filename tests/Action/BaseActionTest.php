@@ -22,6 +22,7 @@ use Nucleos\Relazy\Output\Console;
 use Nucleos\Relazy\Tests\Support\TestConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -29,7 +30,8 @@ use Symfony\Component\Process\Process;
 final class BaseActionTest extends TestCase
 {
     #[DataProvider('provideTitleCases')]
-    public function testTitle(BaseAction $action, string $expected): void
+    #[Test]
+    public function title(BaseAction $action, string $expected): void
     {
         self::assertSame($expected, $action->getTitle());
     }
@@ -50,12 +52,14 @@ final class BaseActionTest extends TestCase
         yield 'package'        => [new BuildPackageAction('d', 'n'), 'Build Package'];
     }
 
-    public function testCommandHasNoTimeoutByDefault(): void
+    #[Test]
+    public function commandHasNoTimeoutByDefault(): void
     {
         self::assertNull($this->runCommand(null)->getTimeout());
     }
 
-    public function testCommandTimeout(): void
+    #[Test]
+    public function commandTimeout(): void
     {
         self::assertSame(5.0, $this->runCommand(5.0)->getTimeout());
     }

@@ -13,12 +13,14 @@ namespace Nucleos\Relazy\Tests\VersionControl;
 
 use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Noop::class)]
 final class NoopTest extends TestCase
 {
-    public function testNoopDoesNothing(): void
+    #[Test]
+    public function noopDoesNothing(): void
     {
         $noop = new Noop();
 

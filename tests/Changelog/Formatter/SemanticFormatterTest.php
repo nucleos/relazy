@@ -16,19 +16,22 @@ use Nucleos\Relazy\Changelog\Formatter\SemanticFormatter;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Version\ReleaseType;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(SemanticFormatter::class)]
 final class SemanticFormatterTest extends TestCase
 {
-    public function testReleaseTypeIsMandatory(): void
+    #[Test]
+    public function releaseTypeIsMandatory(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         (new SemanticFormatter())->updateExistingLines([], '1.0.0', null, 'c');
     }
 
-    public function testEmptyFileAlwaysWritesMajor(): void
+    #[Test]
+    public function emptyFileAlwaysWritesMajor(): void
     {
         $lines = (new SemanticFormatter())->updateExistingLines([], '1.0.0', ReleaseType::PATCH, 'Title');
 
@@ -41,7 +44,8 @@ final class SemanticFormatterTest extends TestCase
         self::assertCount(6, $lines);
     }
 
-    public function testMajorGoesToTop(): void
+    #[Test]
+    public function majorGoesToTop(): void
     {
         $formatter = new SemanticFormatter();
         $lines     = $formatter->updateExistingLines([], '1.0.0', ReleaseType::MAJOR, 'Old');
@@ -51,7 +55,8 @@ final class SemanticFormatterTest extends TestCase
         self::assertContains('VERSION 1  OLD', $lines);
     }
 
-    public function testMinorGoesBelowMajorHeading(): void
+    #[Test]
+    public function minorGoesBelowMajorHeading(): void
     {
         $formatter = new SemanticFormatter();
         $lines     = $formatter->updateExistingLines([], '1.0.0', ReleaseType::MAJOR, 'Title');
@@ -61,7 +66,8 @@ final class SemanticFormatterTest extends TestCase
         self::assertSame('   Version 1.0 - Title', $lines[7]);
     }
 
-    public function testPatchGoesBelowMinorAndExtraLinesAreIndented(): void
+    #[Test]
+    public function patchGoesBelowMinorAndExtraLinesAreIndented(): void
     {
         $formatter = new SemanticFormatter();
         $lines     = $formatter->updateExistingLines([], '1.0.0', ReleaseType::MAJOR, 'Title');
@@ -73,7 +79,8 @@ final class SemanticFormatterTest extends TestCase
         self::assertMatchesRegularExpression('#  1\.0\.0  initial release$#', $lines[7]);
     }
 
-    public function testInvalidFormatting(): void
+    #[Test]
+    public function invalidFormatting(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Invalid changelog formatting');
@@ -81,14 +88,16 @@ final class SemanticFormatterTest extends TestCase
         (new SemanticFormatter())->updateExistingLines(['garbage'], '1.1.0', ReleaseType::MINOR, 'c');
     }
 
-    public function testInvalidFormattingForPatch(): void
+    #[Test]
+    public function invalidFormattingForPatch(): void
     {
         $this->expectException(RelazyException::class);
 
         (new SemanticFormatter())->updateExistingLines(['garbage'], '1.0.1', ReleaseType::PATCH, 'c');
     }
 
-    public function testLastVersionRegex(): void
+    #[Test]
+    public function lastVersionRegex(): void
     {
         self::assertSame(1, preg_match((new SemanticFormatter())->getLastVersionRegex(), '      01/02/2020 10:00  1.2.3  Fix', $m));
         self::assertSame('1.2.3', $m[1]);

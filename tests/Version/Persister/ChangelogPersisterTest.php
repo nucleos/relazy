@@ -17,6 +17,7 @@ use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Tests\Support\TempDirectory;
 use Nucleos\Relazy\Version\Persister\ChangelogPersister;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ChangelogPersister::class)]
@@ -34,7 +35,8 @@ final class ChangelogPersisterTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testInteractionRequest(): void
+    #[Test]
+    public function interactionRequest(): void
     {
         $requests = (new ChangelogPersister())->getInteractionRequest();
 
@@ -44,7 +46,8 @@ final class ChangelogPersisterTest extends TestCase
         self::assertTrue($requests[0]->getOption('optional'));
     }
 
-    public function testSaveAndReadVersion(): void
+    #[Test]
+    public function saveAndReadVersion(): void
     {
         $persister = new ChangelogPersister('LOG');
         $collector = new InteractionCollector();
@@ -60,7 +63,8 @@ final class ChangelogPersisterTest extends TestCase
         self::assertSame('9', $persister->getTagFromVersion('9', $context));
     }
 
-    public function testDefaultLocation(): void
+    #[Test]
+    public function defaultLocation(): void
     {
         $persister = new ChangelogPersister();
         $collector = new InteractionCollector();
@@ -72,7 +76,8 @@ final class ChangelogPersisterTest extends TestCase
         self::assertFileExists($this->tempDir.'/CHANGELOG');
     }
 
-    public function testSaveMarksChangelogAsModified(): void
+    #[Test]
+    public function saveMarksChangelogAsModified(): void
     {
         $persister = new ChangelogPersister('LOG');
         $collector = new InteractionCollector();

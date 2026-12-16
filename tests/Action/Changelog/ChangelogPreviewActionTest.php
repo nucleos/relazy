@@ -20,11 +20,13 @@ use Nucleos\Relazy\Output\Console;
 use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\VersionControl\VersionControl;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ChangelogPreviewActionTest extends TestCase
 {
-    public function testExecuteWritesFormattedChangelog(): void
+    #[Test]
+    public function executeWritesFormattedChangelog(): void
     {
         $modifications = ['abc123 [Fixed] Fix bug'];
 
@@ -57,7 +59,8 @@ final class ChangelogPreviewActionTest extends TestCase
         self::assertSame(['## [Unreleased]', '', '- [abc123] Fix bug'], $written);
     }
 
-    public function testExecutePassesMergeCommitOption(): void
+    #[Test]
+    public function executePassesMergeCommitOption(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())
@@ -78,7 +81,8 @@ final class ChangelogPreviewActionTest extends TestCase
         );
     }
 
-    public function testExecuteWarnsWhenNoReleaseExists(): void
+    #[Test]
+    public function executeWarnsWhenNoReleaseExists(): void
     {
         $vcs       = self::createStub(VersionControl::class);
         $formatter = $this->createMock(Formatter::class);

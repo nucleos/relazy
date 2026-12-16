@@ -14,6 +14,7 @@ namespace Nucleos\Relazy\Tests\VersionControl;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\VersionControl\Git;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -47,7 +48,8 @@ final class GitTest extends TestCase
         (new Process(['rm', '-rf', $this->dir]))->run();
     }
 
-    public function testCurrentBranch(): void
+    #[Test]
+    public function currentBranch(): void
     {
         $git = new Git();
 
@@ -55,7 +57,8 @@ final class GitTest extends TestCase
         self::assertFalse($git->isDetached());
     }
 
-    public function testDetachedHeadHasNoBranch(): void
+    #[Test]
+    public function detachedHeadHasNoBranch(): void
     {
         $this->git('checkout -q --detach');
 
@@ -65,7 +68,8 @@ final class GitTest extends TestCase
         self::assertTrue($git->isDetached());
     }
 
-    public function testPublishChangesOnDetachedHead(): void
+    #[Test]
+    public function publishChangesOnDetachedHead(): void
     {
         $this->git('checkout -q --detach');
 
@@ -75,7 +79,8 @@ final class GitTest extends TestCase
         (new Git())->publishChanges();
     }
 
-    public function testTags(): void
+    #[Test]
+    public function tags(): void
     {
         $git = new Git();
         $git->createTag('1.0.0');
@@ -84,7 +89,8 @@ final class GitTest extends TestCase
         self::assertSame(['1.0.0', '1.1.0'], $git->getTags());
     }
 
-    public function testLocalModifications(): void
+    #[Test]
+    public function localModifications(): void
     {
         $git = new Git();
         self::assertSame([], $git->getLocalModifications());
@@ -94,7 +100,8 @@ final class GitTest extends TestCase
         self::assertSame(['?? b.txt'], $git->getLocalModifications());
     }
 
-    public function testSaveWorkingCopyCommitsOnlyGivenFiles(): void
+    #[Test]
+    public function saveWorkingCopyCommitsOnlyGivenFiles(): void
     {
         file_put_contents('b.txt', "b\n");
         file_put_contents('c.txt', "c\n");
@@ -105,7 +112,8 @@ final class GitTest extends TestCase
         self::assertStringContainsString('add b', $this->git('log -1 --format=%s'));
     }
 
-    public function testSaveWorkingCopyRequiresFiles(): void
+    #[Test]
+    public function saveWorkingCopyRequiresFiles(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('No files given to commit');
@@ -113,7 +121,8 @@ final class GitTest extends TestCase
         (new Git())->saveWorkingCopy('msg', []);
     }
 
-    public function testModificationsSinceTag(): void
+    #[Test]
+    public function modificationsSinceTag(): void
     {
         $git = new Git();
         $git->createTag('1.0.0');
@@ -129,7 +138,8 @@ final class GitTest extends TestCase
         self::assertSame(['a.txt' => 'M', 'b.txt' => 'A'], $git->getModifiedFilesSince('1.0.0'));
     }
 
-    public function testNoMergeCommitsOption(): void
+    #[Test]
+    public function noMergeCommitsOption(): void
     {
         $git = new Git();
         $git->createTag('1.0.0');
@@ -150,7 +160,8 @@ final class GitTest extends TestCase
         self::assertCount(2, $noMerge);
     }
 
-    public function testDryRunSkipsWritingCommands(): void
+    #[Test]
+    public function dryRunSkipsWritingCommands(): void
     {
         $git = new Git(dryRun: true);
         $git->createTag('1.0.0');
@@ -163,7 +174,8 @@ final class GitTest extends TestCase
         self::assertSame(['?? b.txt'], (new Git())->getLocalModifications());
     }
 
-    public function testPublish(): void
+    #[Test]
+    public function publish(): void
     {
         $remote = $this->dir.'-remote';
         (new Process(['git', 'init', '-q', '--bare', $remote]))->mustRun();
@@ -182,7 +194,8 @@ final class GitTest extends TestCase
         self::assertStringContainsString('main', $refs);
     }
 
-    public function testFailingCommand(): void
+    #[Test]
+    public function failingCommand(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Error while executing git command: git log --oneline');
@@ -190,7 +203,8 @@ final class GitTest extends TestCase
         (new Git())->getAllModificationsSince('does-not-exist');
     }
 
-    public function testSignedTagUsesSignFlag(): void
+    #[Test]
+    public function signedTagUsesSignFlag(): void
     {
         $this->expectException(RelazyException::class);
 
@@ -198,7 +212,8 @@ final class GitTest extends TestCase
         (new Git(signTag: true))->createTag('1.0.0');
     }
 
-    public function testSignedCommitUsesSignFlag(): void
+    #[Test]
+    public function signedCommitUsesSignFlag(): void
     {
         file_put_contents('b.txt', "b\n");
         $this->git('config gpg.program /bin/false');

@@ -15,26 +15,30 @@ use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Version\Generator\SimpleGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(SimpleGenerator::class)]
 final class SimpleGeneratorTest extends TestCase
 {
-    public function testGenerateNextVersion(): void
+    #[Test]
+    public function generateNextVersion(): void
     {
         $context = ContextFactory::create(currentVersion: '41');
 
         self::assertSame('42', (new SimpleGenerator())->generateNextVersion($context));
     }
 
-    public function testSuggestNextVersion(): void
+    #[Test]
+    public function suggestNextVersion(): void
     {
         $context = ContextFactory::create(currentVersion: '4');
 
         self::assertSame('5', (new SimpleGenerator())->suggestNextVersion($context));
     }
 
-    public function testGenerateNextVersionWithInvalidVersion(): void
+    #[Test]
+    public function generateNextVersionWithInvalidVersion(): void
     {
         $context = ContextFactory::create(currentVersion: 'abc');
 
@@ -44,7 +48,8 @@ final class SimpleGeneratorTest extends TestCase
         (new SimpleGenerator())->generateNextVersion($context);
     }
 
-    public function testHelpers(): void
+    #[Test]
+    public function helpers(): void
     {
         $generator = new SimpleGenerator();
 

@@ -14,6 +14,7 @@ namespace Nucleos\Relazy\Tests;
 use Nucleos\Relazy\Application;
 use Nucleos\Relazy\Tests\Support\ProjectFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
 
@@ -27,7 +28,8 @@ final class ApplicationTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testApplicationRegistersCommands(): void
+    #[Test]
+    public function applicationRegistersCommands(): void
     {
         $this->createProject();
 
@@ -39,7 +41,8 @@ final class ApplicationTest extends TestCase
         self::assertTrue($application->has('changes'));
     }
 
-    public function testInitReplacesConfigWithSyntaxError(): void
+    #[Test]
+    public function initReplacesConfigWithSyntaxError(): void
     {
         $this->createProject('syntax error');
 

@@ -21,6 +21,7 @@ use Nucleos\Relazy\Action\VersionControl\PublishAction;
 use Nucleos\Relazy\Action\VersionControl\TagAction;
 use Nucleos\Relazy\Version\Generator\SimpleGenerator;
 use Nucleos\Relazy\Version\Persister\ChangelogPersister;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 
 /**
@@ -28,7 +29,8 @@ use PHPUnit\Framework\Attributes\TestWith;
  */
 final class ReleaseActionsTest extends FunctionalTestCase
 {
-    public function testCommitWithoutModificationIsSkipped(): void
+    #[Test]
+    public function commitWithoutModificationIsSkipped(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', preReleaseActions: [self::create(CommitAction::class)]);
@@ -41,7 +43,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame($head, $repository->revision('1.0.1'));
     }
 
-    public function testCommitIncludesChangelogOfChangelogPersister(): void
+    #[Test]
+    public function commitIncludesChangelogOfChangelogPersister(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit());
         $this->writeConfig(
@@ -59,7 +62,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertTrue($repository->isClean());
     }
 
-    public function testTagActionTagsChangelogRelease(): void
+    #[Test]
+    public function tagActionTagsChangelogRelease(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit());
         $this->writeConfig(
@@ -75,7 +79,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame(['1'], $repository->tags());
     }
 
-    public function testTagActionWithTagPersisterIsRejected(): void
+    #[Test]
+    public function tagActionWithTagPersisterIsRejected(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', postReleaseActions: [self::create(TagAction::class)]);
@@ -87,7 +92,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame(['1.0.0'], $repository->tags());
     }
 
-    public function testDirtyWorkingCopyBlocksRelease(): void
+    #[Test]
+    public function dirtyWorkingCopyBlocksRelease(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         file_put_contents($repository->path.'/untracked.txt', 'dirty');
@@ -100,7 +106,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame(['1.0.0'], $repository->tags());
     }
 
-    public function testCleanWorkingCopyAllowsRelease(): void
+    #[Test]
+    public function cleanWorkingCopyAllowsRelease(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', startupActions: [self::create(CheckWorkingCopyAction::class)]);
@@ -109,7 +116,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertContains('1.0.1', $repository->tags());
     }
 
-    public function testStartupActionsReportState(): void
+    #[Test]
+    public function startupActionsReportState(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->commit('Before')->tag('1.0.0')->commit('Fix the login')->commit('Add the logout'));
@@ -130,7 +138,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertStringContainsString('Unreleased', $display);
     }
 
-    public function testShellCommandsRunBeforeAndAfterTagging(): void
+    #[Test]
+    public function shellCommandsRunBeforeAndAfterTagging(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $repository->exclude('before.txt')->exclude('after.txt');
@@ -147,7 +156,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame("1.0.0\n1.0.1\n", $this->read($repository, 'after.txt'));
     }
 
-    public function testFailingPreReleaseCommandAbortsRelease(): void
+    #[Test]
+    public function failingPreReleaseCommandAbortsRelease(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', preReleaseActions: [self::create(CommandAction::class, command: 'exit 3')]);
@@ -159,7 +169,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame(['1.0.0'], $repository->tags());
     }
 
-    public function testFailingCommandCanBeIgnored(): void
+    #[Test]
+    public function failingCommandCanBeIgnored(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'patch', preReleaseActions: [self::create(CommandAction::class, command: 'exit 3', stopOnError: false)]);
@@ -168,7 +179,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertContains('1.0.1', $repository->tags());
     }
 
-    public function testPublishPushesBranchAndTag(): void
+    #[Test]
+    public function publishPushesBranchAndTag(): void
     {
         $remote     = $this->createBareRepository();
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
@@ -184,7 +196,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame($repository->revision('HEAD'), $remote->revision('main'));
     }
 
-    public function testPublishIsSkippedInDryRun(): void
+    #[Test]
+    public function publishIsSkippedInDryRun(): void
     {
         $remote     = $this->createBareRepository();
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
@@ -199,7 +212,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
         self::assertSame([], $remote->branches());
     }
 
-    public function testPublishCanBeDeclined(): void
+    #[Test]
+    public function publishCanBeDeclined(): void
     {
         $remote     = $this->createBareRepository();
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
@@ -220,7 +234,8 @@ final class ReleaseActionsTest extends FunctionalTestCase
      */
     #[TestWith([false, []])]
     #[TestWith([true, ['1.0.1']])]
-    public function testPublishWithoutInteractionNeedsConsent(bool $autoPublish, array $publishedTags): void
+    #[Test]
+    public function publishWithoutInteractionNeedsConsent(bool $autoPublish, array $publishedTags): void
     {
         $remote     = $this->createBareRepository();
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());

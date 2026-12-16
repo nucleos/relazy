@@ -13,6 +13,7 @@ namespace Nucleos\Relazy\Tests\Functional;
 
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Runs the real commands against real git repositories with different commit histories.
@@ -22,8 +23,9 @@ final class ReleaseTest extends FunctionalTestCase
     /**
      * @param callable(GitRepository): void $history
      */
-    #[DataProvider('provideReleaseCases')]
-    public function testRelease(
+    #[DataProvider('provideCreatesExpectedReleaseCases')]
+    #[Test]
+    public function createsExpectedRelease(
         callable $history,
         string $type,
         string $expectedTag,
@@ -48,7 +50,7 @@ final class ReleaseTest extends FunctionalTestCase
      *
      * @return Generator<string, array<string, mixed>>
      */
-    public static function provideReleaseCases(): iterable
+    public static function provideCreatesExpectedReleaseCases(): iterable
     {
         yield 'first release without any tag' => [
             'history'     => static fn (GitRepository $r) => $r->commit()->commit(),
@@ -231,7 +233,8 @@ final class ReleaseTest extends FunctionalTestCase
         ];
     }
 
-    public function testLowerVersionIsRejected(): void
+    #[Test]
+    public function lowerVersionIsRejected(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.1.0-rc1')->commit());
         $this->writeConfig($repository, 'patch', label: 'alpha', preReleaseActions: $this->changelogActions());
@@ -244,7 +247,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertFileDoesNotExist($repository->path.'/CHANGELOG');
     }
 
-    public function testDryRunDoesNotCreateTag(): void
+    #[Test]
+    public function dryRunDoesNotCreateTag(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
         $this->writeConfig($repository, 'minor');
@@ -256,7 +260,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertStringContainsString('1.1.0', $tester->getDisplay());
     }
 
-    public function testConsecutiveReleases(): void
+    #[Test]
+    public function consecutiveReleases(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit());
         $this->writeConfig($repository, 'patch');
@@ -270,7 +275,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertSame(['0.0.1', '0.0.2', '0.0.3'], $repository->tags());
     }
 
-    public function testReleaseIsRejectedOnDetachedHead(): void
+    #[Test]
+    public function releaseIsRejectedOnDetachedHead(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit()->detach());
         $this->writeConfig($repository, 'patch');
@@ -282,7 +288,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertSame(['1.0.0'], $repository->tags());
     }
 
-    public function testCurrentOnDetachedHead(): void
+    #[Test]
+    public function currentOnDetachedHead(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('0.3.0')->tag('1.0.0')->commit()->detach());
         $this->writeConfig($repository, 'patch');
@@ -293,7 +300,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertSame('1.0.0', trim($tester->getDisplay()));
     }
 
-    public function testChangesOnDetachedHead(): void
+    #[Test]
+    public function changesOnDetachedHead(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit('After release')->detach());
         $this->writeConfig($repository, 'patch');
@@ -304,7 +312,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertStringContainsString('After release', $tester->getDisplay());
     }
 
-    public function testCurrent(): void
+    #[Test]
+    public function current(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.2.0')->commit()->tag('1.10.0')->commit());
         $this->writeConfig($repository, 'patch');
@@ -315,7 +324,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertSame('1.10.0', trim($tester->getDisplay()));
     }
 
-    public function testCurrentWithoutTag(): void
+    #[Test]
+    public function currentWithoutTag(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit());
         $this->writeConfig($repository, 'patch');
@@ -326,7 +336,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertStringContainsString('There is no existing tag', $tester->getDisplay());
     }
 
-    public function testChangesListsOnlyCommitsSinceLastTag(): void
+    #[Test]
+    public function changesListsOnlyCommitsSinceLastTag(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->commit('Before release')->tag('1.0.0')
@@ -349,7 +360,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertStringContainsString('Feature work', $tester->getDisplay());
     }
 
-    public function testChangesListsModifiedFiles(): void
+    #[Test]
+    public function changesListsModifiedFiles(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
             ->addFile('old.txt')->tag('1.0.0')->addFile('new.txt'));
@@ -361,7 +373,8 @@ final class ReleaseTest extends FunctionalTestCase
         self::assertStringNotContainsString('old.txt', $tester->getDisplay());
     }
 
-    public function testChangesWithoutTagFails(): void
+    #[Test]
+    public function changesWithoutTagFails(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit());
         $this->writeConfig($repository, 'patch');

@@ -16,6 +16,7 @@ use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Exception\RelazyException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ChangelogManager::class)]
@@ -36,14 +37,16 @@ final class ChangelogManagerTest extends TestCase
         rmdir($this->dir);
     }
 
-    public function testFileIsCreated(): void
+    #[Test]
+    public function fileIsCreated(): void
     {
         (new ChangelogManager($this->dir.'/CHANGELOG', new SimpleFormatter()))->update('1', 'first', null);
 
         self::assertFileExists($this->dir.'/CHANGELOG');
     }
 
-    public function testDirectoryIsRejected(): void
+    #[Test]
+    public function directoryIsRejected(): void
     {
         $this->expectException(RelazyException::class);
         $this->expectExceptionMessage('Unable to write file');
@@ -51,7 +54,8 @@ final class ChangelogManagerTest extends TestCase
         (new ChangelogManager($this->dir, new SimpleFormatter()))->update('1', 'first', null);
     }
 
-    public function testUpdateAndReadVersion(): void
+    #[Test]
+    public function updateAndReadVersion(): void
     {
         $manager = new ChangelogManager($this->dir.'/CHANGELOG', new SimpleFormatter());
         $manager->update('1', 'first', null);
@@ -67,7 +71,8 @@ final class ChangelogManagerTest extends TestCase
         self::assertSame('2', $manager->getCurrentVersion());
     }
 
-    public function testEmptyChangelogHasNoVersion(): void
+    #[Test]
+    public function emptyChangelogHasNoVersion(): void
     {
         $manager = new ChangelogManager($this->dir.'/CHANGELOG', new SimpleFormatter());
 

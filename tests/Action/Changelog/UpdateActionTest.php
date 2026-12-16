@@ -22,6 +22,7 @@ use Nucleos\Relazy\Tests\Support\TestConsole;
 use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(UpdateAction::class)]
@@ -39,7 +40,8 @@ final class UpdateActionTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testInteractionRequest(): void
+    #[Test]
+    public function interactionRequest(): void
     {
         $requests = (new UpdateAction())->getInteractionRequest();
 
@@ -49,7 +51,8 @@ final class UpdateActionTest extends TestCase
         self::assertTrue($requests[0]->getOption('optional'));
     }
 
-    public function testWritesChangelogWithCommits(): void
+    #[Test]
+    public function writesChangelogWithCommits(): void
     {
         $file = $this->tempDir.'/CHANGELOG';
 
@@ -65,7 +68,8 @@ final class UpdateActionTest extends TestCase
         self::assertSame([$file], $context->getModifiedFiles());
     }
 
-    public function testCommitSettingsArePassedToVersionControl(): void
+    #[Test]
+    public function commitSettingsArePassedToVersionControl(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::once())->method('getAllModificationsSince')->with('v1.0.0', false, false)->willReturn([]);
@@ -73,7 +77,8 @@ final class UpdateActionTest extends TestCase
         (new UpdateAction(true, false, $this->tempDir.'/CHANGELOG'))->execute($this->context($vcs), (new TestConsole())->console);
     }
 
-    public function testCommitsCanBeDisabled(): void
+    #[Test]
+    public function commitsCanBeDisabled(): void
     {
         $vcs = $this->createMock(VersionControl::class);
         $vcs->expects(self::never())->method('getAllModificationsSince');
@@ -83,7 +88,8 @@ final class UpdateActionTest extends TestCase
         self::assertFileExists($this->tempDir.'/CHANGELOG');
     }
 
-    public function testFirstReleaseWritesChangelogWithoutCommits(): void
+    #[Test]
+    public function firstReleaseWritesChangelogWithoutCommits(): void
     {
         $persister = self::createStub(Persister::class);
         $persister->method('getCurrentVersionTag')->willThrowException(new NoReleaseFoundException());
@@ -98,7 +104,8 @@ final class UpdateActionTest extends TestCase
         self::assertSame([$this->tempDir.'/CHANGELOG'], $context->getModifiedFiles());
     }
 
-    public function testDryRun(): void
+    #[Test]
+    public function dryRun(): void
     {
         $context = $this->context(self::createStub(VersionControl::class));
         $context->setDryRun(true);

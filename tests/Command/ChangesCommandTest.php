@@ -15,6 +15,7 @@ use Nucleos\Relazy\Command\ChangesCommand;
 use Nucleos\Relazy\Tests\Support\CommandFactory;
 use Nucleos\Relazy\Tests\Support\ProjectFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -34,7 +35,8 @@ final class ChangesCommandTest extends TestCase
         $this->removeTempDirectory();
     }
 
-    public function testWithoutTag(): void
+    #[Test]
+    public function withoutTag(): void
     {
         $tester = new CommandTester(CommandFactory::attach(new ChangesCommand()));
 
@@ -42,7 +44,8 @@ final class ChangesCommandTest extends TestCase
         self::assertSame("There is no existing tag\n", $tester->getDisplay());
     }
 
-    public function testListsChanges(): void
+    #[Test]
+    public function listsChanges(): void
     {
         $this->git('tag 1.0.0');
         $this->commit('first change');
@@ -58,7 +61,8 @@ final class ChangesCommandTest extends TestCase
         self::assertMatchesRegularExpression('/^    [0-9a-f]+ first change$/m', $display);
     }
 
-    public function testExcludeMergeCommits(): void
+    #[Test]
+    public function excludeMergeCommits(): void
     {
         $this->git('tag 1.0.0');
         $this->git('checkout -q -b feature');
@@ -77,7 +81,8 @@ final class ChangesCommandTest extends TestCase
         self::assertStringContainsString('main change', $without->getDisplay());
     }
 
-    public function testListsFiles(): void
+    #[Test]
+    public function listsFiles(): void
     {
         $this->git('tag 1.0.0');
         file_put_contents('a.txt', "changed\n");
