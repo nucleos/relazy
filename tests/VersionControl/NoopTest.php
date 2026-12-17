@@ -26,6 +26,7 @@ final class NoopTest extends TestCase
 
         $noop->createTag('1.0.0');
         self::assertSame(0, $noop->getCommitsBehindRemote());
+        self::assertSame([], $noop->getCommitMessagesSince(null));
         $noop->publishTag('1.0.0');
         $noop->publishChanges();
         $noop->saveWorkingCopy('msg', ['a']);

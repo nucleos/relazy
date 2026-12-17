@@ -41,6 +41,13 @@ interface VersionControl
     public function getAllModificationsSince(string $tag, bool $color = true, bool $noMergeCommits = false): array;
 
     /**
+     * Full commit messages (subject and body) since the given tag, or of the whole history without a tag.
+     *
+     * @return string[]
+     */
+    public function getCommitMessagesSince(?string $tag): array;
+
+    /**
      * Return the list of all modified files from the given tag until now
      * The result is an array with the filename as key and the status as value.
      * Status is one of the following : M (modified), A (added), R (removed).

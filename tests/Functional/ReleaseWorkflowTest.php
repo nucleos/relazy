@@ -11,9 +11,12 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Functional;
 
+use Nucleos\Relazy\Version\Generator\ConventionalCommitsGenerator;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
 use Nucleos\Relazy\Version\Generator\SimpleGenerator;
 use Nucleos\Relazy\Version\Persister\ChangelogPersister;
+use Nucleos\Relazy\Version\Persister\TagPersister;
+use Nucleos\Relazy\VersionControl\Git;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -45,6 +48,41 @@ final class ReleaseWorkflowTest extends FunctionalTestCase
         self::assertSame(0, $this->release()->getStatusCode());
 
         self::assertContains('11', $repository->tags());
+    }
+
+    #[Test]
+    public function conventionalCommitsDetermineReleaseType(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
+            ->commit('fix: initial')->tag('1.0.0')->commit('fix: crash')->commit('feat: new option')->commit('chore: deps'));
+        $this->writeConfig($repository, generator: self::create(ConventionalCommitsGenerator::class));
+
+        $tester = $this->release();
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertContains('1.1.0', $repository->tags());
+    }
+
+    #[Test]
+    public function monorepoPackageIsReleasedFromItsOwnChanges(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
+            ->commit('fix: initial')->tag('a/1.0.0')->tag('b/1.0.0')
+            ->addFile('packages/a/fix.txt', 'fix: crash in a')
+            ->addFile('packages/b/feat.txt', 'feat: new option in b'));
+        $this->writeConfig(
+            $repository,
+            generator: self::create(ConventionalCommitsGenerator::class),
+            persister: self::create(TagPersister::class, tagPrefix: 'a/', versionedBranch: false),
+            vcs: self::create(Git::class, paths: ['packages/a']),
+        );
+
+        $tester = $this->release();
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertContains('a/1.0.1', $repository->tags());
+        self::assertSame('a/1.0.1', trim($this->runCommand('current', ['raw' => true, 'vcs-tag' => true])->getDisplay()));
+        self::assertStringNotContainsString('option in b', $this->runCommand('changes')->getDisplay());
     }
 
     #[Test]

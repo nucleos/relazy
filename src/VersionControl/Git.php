@@ -24,8 +24,15 @@ final class Git implements VersionControl
 
     private readonly bool $dryRun;
 
-    public function __construct(?bool $signCommit = null, ?bool $signTag = null, ?bool $dryRun = null)
-    {
+    /**
+     * @param string[] $paths limit changes, commits and local modifications to these paths, e.g. one package of a monorepo
+     */
+    public function __construct(
+        ?bool $signCommit = null,
+        ?bool $signTag = null,
+        ?bool $dryRun = null,
+        private readonly array $paths = [],
+    ) {
         $this->signCommit = $signCommit ?? false;
         $this->signTag    = $signTag    ?? false;
         $this->dryRun     = $dryRun     ?? false;
@@ -39,14 +46,25 @@ final class Git implements VersionControl
             $tag.'..HEAD',
             ...($color ? ['--color=always'] : []),
             ...($noMergeCommits ? ['--no-merges'] : []),
+            ...$this->pathspec(),
         ]);
+    }
+
+    public function getCommitMessagesSince(?string $tag): array
+    {
+        $output = implode("\n", $this->executeGitCommand(['log', '--format=%B%x1e', ...(null === $tag ? [] : [$tag.'..HEAD']), ...$this->pathspec()]));
+
+        return array_values(array_filter(
+            array_map(trim(...), explode("\x1e", $output)),
+            static fn (string $message): bool => '' !== $message
+        ));
     }
 
     public function getModifiedFilesSince(string $tag): array
     {
         $files = [];
 
-        foreach ($this->executeGitCommand(['diff', '--name-status', $tag.'..HEAD']) as $line) {
+        foreach ($this->executeGitCommand(['diff', '--name-status', $tag.'..HEAD', ...$this->pathspec()]) as $line) {
             [$state, $file] = explode("\t", $line);
 
             $files[$file] = $state;
@@ -57,7 +75,7 @@ final class Git implements VersionControl
 
     public function getLocalModifications(): array
     {
-        return $this->executeGitCommand(['status', '-s']);
+        return $this->executeGitCommand(['status', '-s', ...$this->pathspec()]);
     }
 
     public function getTags(): array
@@ -125,6 +143,14 @@ final class Git implements VersionControl
     public function isDetached(): bool
     {
         return '' === $this->getCurrentBranch();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function pathspec(): array
+    {
+        return [] === $this->paths ? [] : ['--', ...array_values($this->paths)];
     }
 
     /**

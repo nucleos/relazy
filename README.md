@@ -199,8 +199,12 @@ A failing failure action is reported and does not hide the original error, which
 
 | Class                            | Description                                                          |
 |----------------------------------|----------------------------------------------------------------------|
-| `VersionControl\Git`             | Arguments: `signCommit`, `signTag` (GPG sign commits and tags)       |
+| `VersionControl\Git`             | Arguments: `signCommit`, `signTag` (GPG sign commits and tags), `paths` (limit changes to these paths) |
 | `VersionControl\Noop`            | No version control; use it together with `ChangelogPersister`        |
+
+For a monorepo, give each package its own `.relazy.php` with `new Git(paths: ['.'])` and run relazy from the package
+directory. Changes, commit messages and the working copy check then only cover that directory, and a
+`TagPersister(tagPrefix: 'package-a/')` keeps the versions of the packages apart.
 
 ### Version generators
 
@@ -208,6 +212,7 @@ A failing failure action is reported and does not hide the original error, which
 |--------------------------------------|----------------------------------------------------------------------------------------------|
 | `Version\Generator\SemanticGenerator`| [Semantic versioning](https://semver.org/), starts at `0.0.0`. Arguments: `type`, `allowLabel`, `label` |
 | `Version\Generator\SimpleGenerator`  | Plain incrementing integer, starts at `0`                                                    |
+| `Version\Generator\ConventionalCommitsGenerator` | Semantic versioning with the release type taken from the [Conventional Commits](https://www.conventionalcommits.org/) since the last release. Arguments: `allowLabel`, `label` |
 
 If `type` or `label` are set in the configuration, relazy does not ask for them.
 
@@ -221,6 +226,10 @@ vendor/bin/relazy release --label=none              # 1.1.0-rc2 -> 1.1.0
 ```
 
 The release type is only used to start a pre-release series; for an existing pre-release the label decides.
+
+`ConventionalCommitsGenerator` releases a major version for a breaking change (`feat!:` or a `BREAKING CHANGE:` footer),
+a minor version for `feat` and a patch version for `fix` and `perf`. Other commits (`chore`, `docs`, …) do not trigger
+a release: without any releasable commit the release is aborted.
 
 ### Version persisters
 
