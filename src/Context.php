@@ -18,6 +18,7 @@ use Nucleos\Relazy\Version\Generator\Generator;
 use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\Version\ReleaseType;
 use Nucleos\Relazy\VersionControl\VersionControl;
+use Throwable;
 
 final class Context
 {
@@ -26,6 +27,8 @@ final class Context
     private bool $dryRun = false;
 
     private ?string $nextVersion = null;
+
+    private ?Throwable $failure = null;
 
     /**
      * @var array<string, true>
@@ -120,6 +123,19 @@ final class Context
         }
 
         return null === $this->currentVersion ? null : ReleaseType::between($this->currentVersion, $nextVersion);
+    }
+
+    /**
+     * The error that aborted the release, while failure actions run.
+     */
+    public function getFailure(): ?Throwable
+    {
+        return $this->failure;
+    }
+
+    public function setFailure(?Throwable $failure): void
+    {
+        $this->failure = $failure;
     }
 
     public function addModifiedFile(string $file): void

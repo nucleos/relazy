@@ -47,6 +47,11 @@ class RelazyConfig
      */
     private array $postReleaseActions = [];
 
+    /**
+     * @var Action[]
+     */
+    private array $failureActions = [];
+
     public function __construct(?VersionControl $vcs = null)
     {
         $this->vcs = $vcs ?? new Noop();
@@ -95,6 +100,18 @@ class RelazyConfig
     {
         $this->postReleaseActions = $actions;
         $this->assertSingleTagCreation();
+
+        return $this;
+    }
+
+    /**
+     * Actions executed when the release process fails, e.g. to send a notification.
+     *
+     * @param Action[] $actions
+     */
+    public function failureActions(array $actions): self
+    {
+        $this->failureActions = $actions;
 
         return $this;
     }
@@ -160,6 +177,14 @@ class RelazyConfig
     public function getPostReleaseActions(): array
     {
         return $this->postReleaseActions;
+    }
+
+    /**
+     * @return Action[]
+     */
+    public function getFailureActions(): array
+    {
+        return $this->failureActions;
     }
 
     private function assertSingleTagCreation(): void

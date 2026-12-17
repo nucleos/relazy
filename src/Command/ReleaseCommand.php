@@ -26,6 +26,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Throwable;
 
 #[AsCommand(name: 'release')]
 final class ReleaseCommand extends BaseCommand
@@ -108,6 +109,19 @@ final class ReleaseCommand extends BaseCommand
 
         $context->setDryRun(true === $input->getOption(self::DRY_RUN));
 
+        try {
+            $this->release($console, $context, $config);
+        } catch (Throwable $exception) {
+            $this->executeFailureActions($console, $context, $config, $exception);
+
+            throw $exception;
+        }
+
+        return Command::SUCCESS;
+    }
+
+    private function release(Console $console, Context $context, RelazyConfig $config): void
+    {
         $generator      = $config->getGenerator();
         $currentVersion = $context->requireCurrentVersion();
         $newVersion     = $generator->generateNextVersion($context);
@@ -137,8 +151,32 @@ final class ReleaseCommand extends BaseCommand
         $console->unindent();
 
         $this->executeActions($console, $config->getPostReleaseActions(), 'Post-Release');
+    }
 
-        return Command::SUCCESS;
+    private function executeFailureActions(Console $console, Context $context, RelazyConfig $config, Throwable $exception): void
+    {
+        $actions = $config->getFailureActions();
+
+        if ([] === $actions) {
+            return;
+        }
+
+        $context->setFailure($exception);
+        $console->resetIndentation();
+        $console->writeTitle('Failure');
+        $console->indent();
+
+        foreach ($actions as $num => $action) {
+            $console->writeLine(\sprintf('%s) %s', (int) $num+1, $action->getTitle()));
+
+            try {
+                $action->execute($context, $console);
+            } catch (Throwable $failure) {
+                $console->writeError($failure->getMessage());
+            }
+        }
+
+        $console->unindent();
     }
 
     private function findAbortReason(InputInterface $input): ?string
@@ -205,7 +243,7 @@ final class ReleaseCommand extends BaseCommand
         $this->bindInteractionRequests($config->getGenerator());
         $this->bindInteractionRequests($config->getPersister());
 
-        foreach ([...$config->getStartupActions(), ...$config->getPreReleaseActions(), ...$config->getPostReleaseActions()] as $action) {
+        foreach ([...$config->getStartupActions(), ...$config->getPreReleaseActions(), ...$config->getPostReleaseActions(), ...$config->getFailureActions()] as $action) {
             $this->bindInteractionRequests($action);
         }
     }

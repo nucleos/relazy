@@ -21,6 +21,7 @@ use Nucleos\Relazy\VersionControl\Noop;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 #[CoversClass(Context::class)]
 final class ContextTest extends TestCase
@@ -47,6 +48,7 @@ final class ContextTest extends TestCase
         self::assertFalse($this->context->isDryRun());
         self::assertNull($this->context->getCurrentVersion());
         self::assertNull($this->context->getNextVersion());
+        self::assertNull($this->context->getFailure());
         self::assertNull($this->context->getInitialVersion());
         self::assertNull($this->context->getVersionRegexPattern());
         self::assertSame([], $this->context->getModifiedFiles());
@@ -58,7 +60,9 @@ final class ContextTest extends TestCase
         $context = ContextFactory::create(initialVersion: '0.0.0', versionRegexPattern: '\d+')->withCurrentVersion('1.0.0');
         $context->setDryRun(true);
         $context->setNextVersion('1.0.1');
+        $context->setFailure($failure = new RuntimeException('failed'));
 
+        self::assertSame($failure, $context->getFailure());
         self::assertTrue($context->isDryRun());
         self::assertSame('1.0.0', $context->getCurrentVersion());
         self::assertSame('1.0.0', $context->requireCurrentVersion());
