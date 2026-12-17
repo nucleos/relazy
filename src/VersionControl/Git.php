@@ -123,6 +123,15 @@ final class Git implements VersionControl
         return (int) ($this->executeGitCommand(['rev-list', '--count', 'HEAD..'.$remote.'/'.$branch])[0] ?? 0);
     }
 
+    public function getRemoteUrl(?string $remote = null): ?string
+    {
+        try {
+            return $this->executeGitCommand(['remote', 'get-url', $remote ?? self::DEFAULT_REMOTE])[0] ?? null;
+        } catch (RelazyException) {
+            return null;
+        }
+    }
+
     public function saveWorkingCopy(string $commitMsg, array $files): void
     {
         if ([] === $files) {

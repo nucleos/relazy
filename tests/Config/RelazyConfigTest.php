@@ -22,6 +22,7 @@ use Nucleos\Relazy\Version\Persister\ChangelogPersister;
 use Nucleos\Relazy\Version\Persister\TagPersister;
 use Nucleos\Relazy\VersionControl\Git;
 use Nucleos\Relazy\VersionControl\Noop;
+use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -143,5 +144,49 @@ final class RelazyConfigTest extends TestCase
         ;
 
         self::assertCount(1, $config->getPostReleaseActions());
+    }
+
+    #[Test]
+    public function changelogLinksAreDisabledByDefault(): void
+    {
+        self::assertNull((new RelazyConfig())->getChangelogLinks());
+    }
+
+    #[Test]
+    public function changelogLinksWithRepositoryUrl(): void
+    {
+        $links = (new RelazyConfig())->changelogLinks('https://gitlab.example.com/acme/project', gitlab: true)->getChangelogLinks();
+
+        self::assertNotNull($links);
+        self::assertSame('https://gitlab.example.com/acme/project/-/compare/1...2', $links->compareUrl('1', '2'));
+    }
+
+    #[Test]
+    public function changelogLinksAreDerivedFromRemote(): void
+    {
+        $vcs = $this->createMock(VersionControl::class);
+        $vcs->expects(self::once())->method('getRemoteUrl')->willReturn('git@github.com:acme/project.git');
+
+        $config = (new RelazyConfig($vcs))->changelogLinks();
+
+        self::assertSame('https://github.com/acme/project/compare/1...2', $config->getChangelogLinks()?->compareUrl('1', '2'));
+        self::assertSame($config->getChangelogLinks(), $config->getChangelogLinks());
+    }
+
+    #[Test]
+    public function changelogLinksWithoutRemote(): void
+    {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessage('Changelog links need a repository URL: no git remote found');
+
+        (new RelazyConfig())->changelogLinks()->getChangelogLinks();
+    }
+
+    #[Test]
+    public function changelogLinksRejectInvalidUrl(): void
+    {
+        $this->expectException(ConfigException::class);
+
+        (new RelazyConfig())->changelogLinks('github.com/acme/project');
     }
 }

@@ -19,6 +19,7 @@ use Nucleos\Relazy\Interaction\InteractionRequest;
 use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Interaction\InteractionType;
 use Nucleos\Relazy\Output\Console;
+use Nucleos\Relazy\Version\ReleaseNotes;
 
 final class UpdateAction extends BaseAction implements InteractionRequestAware
 {
@@ -46,11 +47,7 @@ final class UpdateAction extends BaseAction implements InteractionRequestAware
 
         if ($this->dumpCommits) {
             try {
-                $extraLines = $context->getVersionControl()->getAllModificationsSince(
-                    $context->versionPersister->getCurrentVersionTag($context),
-                    false,
-                    $this->excludeMergeCommits
-                );
+                $extraLines = ReleaseNotes::commits($context, $context->getNextVersion(), $this->excludeMergeCommits);
             } catch (NoReleaseFoundException) {
                 $console->writeWarning('No commits dumped as this is the first release');
             }

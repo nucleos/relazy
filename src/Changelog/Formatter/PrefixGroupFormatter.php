@@ -35,6 +35,8 @@ use Nucleos\Relazy\Version\ReleaseType;
  */
 final class PrefixGroupFormatter implements Formatter
 {
+    private const COMMIT_PATTERN = '/^([0-9A-Fa-f]+) (?:\[(.*)\] )?(.*)/';
+
     private readonly string $defaultGroup;
 
     /**
@@ -70,9 +72,9 @@ final class PrefixGroupFormatter implements Formatter
         $ignore  = array_map(strtoupper(...), $this->ignorePrefixes);
 
         if ([] !== $extraLines) {
-            $lineGroups = $this->parseLines($extraLines, $this->groups);
+            [$commits, $otherLines] = self::splitCommits($extraLines);
 
-            array_splice($lines, $pos, 0, $this->formatExtraLines($lineGroups, $ignore));
+            array_splice($lines, $pos, 0, [...$this->formatExtraLines($this->parseLines($commits, $this->groups), $ignore), ...$otherLines]);
         }
 
         array_splice($lines, $pos, 0, [
@@ -141,7 +143,7 @@ final class PrefixGroupFormatter implements Formatter
                 continue;
             }
 
-            preg_match('/^([0-9A-Fa-f]+) (?:\[(.*)\] )?(.*)/', $line, $matches, PREG_UNMATCHED_AS_NULL);
+            preg_match(self::COMMIT_PATTERN, $line, $matches, PREG_UNMATCHED_AS_NULL);
 
             $type = strtoupper($matches[2] ?? $this->defaultGroup);
             $line = \sprintf('- [%s] %s', $matches[1] ?? '', $matches[3] ?? '');
@@ -184,5 +186,28 @@ final class PrefixGroupFormatter implements Formatter
         }
 
         return $result;
+    }
+
+    /**
+     * Separates commits from other lines such as a compare URL, which follow the groups.
+     *
+     * @param array<array-key, string> $lines
+     *
+     * @return array{string[], string[]}
+     */
+    private static function splitCommits(array $lines): array
+    {
+        $commits    = [];
+        $otherLines = [];
+
+        foreach ($lines as $line) {
+            if (1 === preg_match(self::COMMIT_PATTERN, $line)) {
+                $commits[] = $line;
+            } elseif ('' !== $line) {
+                $otherLines[] = $line;
+            }
+        }
+
+        return [$commits, [] === $otherLines ? [] : [...$otherLines, '']];
     }
 }

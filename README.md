@@ -208,6 +208,7 @@ Configuration
 | `preReleaseActions([])`    | no       | Run after the questions, before the version is persisted          |
 | `postReleaseActions([])`   | no       | Run after the version is persisted                                |
 | `failureActions([])`       | no       | Run when generating, the pre-release actions, persisting or the post-release actions fail |
+| `changelogLinks()`         | no       | Link `#123` references in changelog entries and add a compare URL. Arguments: `repositoryUrl` (default: derived from the `origin` remote), `gitlab` (GitLab URL format, detected from the host) |
 
 A failing failure action is reported and does not hide the original error, which actions can read with
 `Context::getFailure()`.
@@ -268,6 +269,18 @@ the version.
 | `Changelog\Formatter\MarkdownFormatter`     | Like `SemanticFormatter`, in Markdown                                       |
 | `Changelog\Formatter\AddTopFormatter`       | Adds a version heading above changelog entries you recorded by hand         |
 | `Changelog\Formatter\PrefixGroupFormatter`  | Groups commits by their message prefix. Arguments: `defaultGroup`, `groups`, `ignorePrefixes` |
+
+With `changelogLinks()`, every formatter gets the commits with Markdown links for `#123` (and `!123` merge requests on
+GitLab) and a last line `Full changelog: <compare URL>` from the previous to the new tag. The links are used by
+`Changelog\UpdateAction`, `Changelog\ChangelogPreviewAction`, `next` and tag messages with `releaseNotesAsMessage`:
+
+```php
+return (new RelazyConfig(new Git()))
+    // ...
+    ->changelogLinks()                                    // from git@github.com:acme/project.git
+    // ->changelogLinks('https://gitlab.example.com/acme/project', gitlab: true)
+;
+```
 
 ### Actions
 

@@ -60,4 +60,9 @@ class Noop implements VersionControl
     {
         return 0;
     }
+
+    public function getRemoteUrl(?string $remote = null): ?string
+    {
+        return null;
+    }
 }

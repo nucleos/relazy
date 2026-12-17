@@ -75,4 +75,9 @@ interface VersionControl
      * (the configured upstream when no remote is given).
      */
     public function getCommitsBehindRemote(?string $remote = null): int;
+
+    /**
+     * The URL of the given remote (the default remote when null), or null if there is none.
+     */
+    public function getRemoteUrl(?string $remote = null): ?string;
 }
