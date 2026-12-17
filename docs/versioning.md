@@ -129,9 +129,20 @@ VERSION 1
          324f4e2 Fix typo in README
 ```
 
+"initial release" marks the first version of a new minor or major series (here `1.3.0`), not the first release of the
+project. The release comment of that version goes into the heading of the series, later patch releases put theirs on
+their own line. After `1.3.0` with the comment `CSV export` and `1.3.1` with `Fix empty input`, the file reads:
+
+```
+   Version 1.3 - CSV export
+      17/12/2026 09:33  1.3.1  Fix empty input
+      17/12/2026 09:33  1.3.0  initial release
+```
+
 ### `MarkdownFormatter`
 
-Like `SemanticFormatter`, in Markdown.
+Like `SemanticFormatter`, in Markdown; "initial release" means the same, see
+[`SemanticFormatter`](#semanticformatter).
 
 ```php
 ->formatter(new MarkdownFormatter())
