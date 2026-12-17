@@ -4,6 +4,7 @@
 /.phpunit.result.cache
 /bin
 /build/
+/relazy.phar
 /composer.lock
 /phpunit.xml
 /vendor-bin/tools/bin/
