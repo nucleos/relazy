@@ -159,11 +159,11 @@ final class TagPersister implements Persister
      */
     private function getBranchVersions(Context $context, array $versions): array
     {
-        if (1 !== preg_match('/^(\d+(?:\.\d+){0,2})(?!\.?\d)/', $context->getVersionControl()->getCurrentBranch(), $match)) {
+        $branchVersion = self::getBranchVersion($context->getVersionControl()->getCurrentBranch());
+
+        if (null === $branchVersion) {
             return $versions;
         }
-
-        $branchVersion = $match[1];
 
         $branchVersions = array_filter(
             $versions,
@@ -178,5 +178,17 @@ final class TagPersister implements Persister
             $versions,
             static fn (string $version): bool => version_compare($version, $branchVersion, '<')
         ));
+    }
+
+    /**
+     * A bare major version only counts as the whole branch name, so `42-fix-login` is no versioned branch.
+     */
+    private static function getBranchVersion(string $branch): ?string
+    {
+        if (1 === preg_match('/^(\d+\.\d+(?:\.\d+)?)(?!\.?\d)/', $branch, $match)) {
+            return $match[1];
+        }
+
+        return 1 === preg_match('/^(\d+)(?:\.x)?$/', $branch, $match) ? $match[1] : null;
     }
 }

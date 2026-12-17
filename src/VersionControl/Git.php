@@ -107,6 +107,10 @@ final class Git implements VersionControl
     public function getCommitsBehindRemote(?string $remote = null): int
     {
         if (null === $remote) {
+            if (!$this->refExists('@{upstream}')) {
+                return 0;
+            }
+
             $this->executeGitCommand(['fetch', '--quiet']);
 
             return (int) ($this->executeGitCommand(['rev-list', '--count', 'HEAD..@{upstream}'])[0] ?? 0);
@@ -120,7 +124,13 @@ final class Git implements VersionControl
 
         $this->executeGitCommand(['fetch', '--quiet', $remote]);
 
-        return (int) ($this->executeGitCommand(['rev-list', '--count', 'HEAD..'.$remote.'/'.$branch])[0] ?? 0);
+        $remoteBranch = 'refs/remotes/'.$remote.'/'.$branch;
+
+        if (!$this->refExists($remoteBranch)) {
+            return 0;
+        }
+
+        return (int) ($this->executeGitCommand(['rev-list', '--count', 'HEAD..'.$remoteBranch])[0] ?? 0);
     }
 
     public function getRemoteUrl(?string $remote = null): ?string
@@ -152,6 +162,17 @@ final class Git implements VersionControl
     public function isDetached(): bool
     {
         return '' === $this->getCurrentBranch();
+    }
+
+    private function refExists(string $ref): bool
+    {
+        try {
+            $this->executeGitCommand(['rev-parse', '--verify', '--quiet', $ref]);
+        } catch (RelazyException) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
