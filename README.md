@@ -274,6 +274,7 @@ All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits 
 | `Composer\DependencyStabilityCheckAction`    | Fails on dependencies with unstable versions. Arguments: `allowList`, `ignoreList` |
 | `Composer\UpdateVersionAction`               | Writes the new version into `composer.json`                             |
 | `Filesystem\FilesUpdateAction`               | Replaces the version in files. Argument: `files` (file => pattern with `%version%`) |
+| `Notification\WebhookNotificationAction`     | Posts `{"text": "..."}` (Slack compatible) to a webhook; use it as post-release and failure action. Arguments: `url`, `message`, `failureMessage` (placeholders `{version}`, `{error}`), `timeout` |
 | `Phar\BuildPackageAction`                    | Builds a Phar. Arguments: `destination`, `packageName`, …               |
 | `QA\PhpunitAction`, `QA\PhpstanAction`, `QA\PsalmAction`, `QA\PhpCsFixerAction` | Run the tool and fail on errors. Arguments: `command`, `parameter`, `expectedExitCode`, `timeout` |
 | `Shell\CommandAction`                        | Runs any shell command. Arguments: `command`, `suppressOutput`, `stopOnError`, `timeout` |
