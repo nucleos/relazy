@@ -1,0 +1,42 @@
+name: "Release PHAR"
+
+on:
+  release:
+    types:
+      - "published"
+
+permissions:
+  contents: "write"
+
+jobs:
+  phar:
+    name: "Build and attach PHAR"
+    runs-on: "ubuntu-latest"
+
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@v4"
+        with:
+          fetch-depth: 0
+
+      - name: "Install PHP"
+        uses: "shivammathur/setup-php@v2"
+        with:
+          php-version: "8.3"
+          ini-values: "phar.readonly=0"
+          tools: "composer, box"
+          coverage: "none"
+
+      - name: "Install dependencies"
+        run: "composer install --no-dev --no-interaction --no-progress --prefer-dist --classmap-authoritative"
+
+      - name: "Build PHAR"
+        run: "box compile"
+
+      - name: "Smoke test PHAR"
+        run: "php relazy.phar --version"
+
+      - name: "Upload PHAR to release"
+        env:
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+        run: "gh release upload \"${{ github.event.release.tag_name }}\" relazy.phar --clobber"

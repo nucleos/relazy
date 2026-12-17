@@ -55,7 +55,15 @@ Make sure you have `~/.composer/vendor/bin/` in your $PATH.
 
 ### Option 3: As a Phar file
 
-Relazy can be installed through [phar-composer](https://github.com/clue/phar-composer/), which needs to
+Every [GitHub release](https://github.com/nucleos/relazy/releases) ships a ready-built `relazy.phar`. Download it from
+the latest release and make it executable:
+
+```
+curl -L -o relazy.phar https://github.com/nucleos/relazy/releases/latest/download/relazy.phar
+chmod +x relazy.phar
+```
+
+Alternatively, relazy can be installed through [phar-composer](https://github.com/clue/phar-composer/), which needs to
 be [installed](https://github.com/clue/phar-composer/#install) therefor. This useful tool allows you to create runnable
 Phar files from Composer packages.
 
