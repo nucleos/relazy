@@ -15,6 +15,7 @@ use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\VersionControl\Git;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -87,6 +88,17 @@ final class GitTest extends TestCase
         $git->createTag('1.1.0');
 
         self::assertSame(['1.0.0', '1.1.0'], $git->getTags());
+    }
+
+    #[TestWith(['1.0.0', null, '1.0.0'])]
+    #[TestWith(['1.0.0', "## 1.0.0\n\n- First feature", "## 1.0.0\n\n- First feature"])]
+    #[Test]
+    public function tagIsAnnotatedWithMessage(string $name, ?string $message, string $expected): void
+    {
+        (new Git())->createTag($name, $message);
+
+        self::assertSame('tag', trim($this->git('cat-file -t '.$name)));
+        self::assertSame($expected, trim($this->git("tag -l --format='%(contents)' ".$name)));
     }
 
     #[Test]

@@ -198,10 +198,12 @@ If `type` or `label` are set in the configuration, relazy does not ask for them.
 
 | Class                                   | Description                                                                         |
 |-----------------------------------------|-------------------------------------------------------------------------------------|
-| `Version\Persister\TagPersister`        | Stores the version as a VCS tag. Arguments: `tagPrefix`, `tagPattern`, `versionedBranch` |
+| `Version\Persister\TagPersister`        | Stores the version as an annotated VCS tag. Arguments: `tagPrefix`, `tagPattern`, `versionedBranch`, `releaseNotesAsMessage` |
 | `Version\Persister\ChangelogPersister`  | Stores the version in a changelog file. Argument: `location` (default `CHANGELOG`)  |
 
-`tagPrefix` may contain `{branch-name}` (current branch) and `{date}` (`Y-m-d`).
+`tagPrefix` may contain `{branch-name}` (current branch) and `{date}` (`Y-m-d`). With `releaseNotesAsMessage: true` the
+tag message is the changelog entry of the release (commits since the last release and the release comment) instead of
+the version.
 
 ### Changelog formatters
 
@@ -223,7 +225,7 @@ All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits 
 | `VersionControl\LastChangesAction`           | Shows the changes since the last release                                |
 | `VersionControl\CurrentVersionAction`        | Shows the current version                                               |
 | `VersionControl\CommitAction`                | Commits the files changed by relazy. Arguments: `commitMessage` (supports `%version%`), `filter` (additional files) |
-| `VersionControl\TagAction`                   | Creates a tag for the new version; not allowed together with `TagPersister` |
+| `VersionControl\TagAction`                   | Creates a tag for the new version; not allowed together with `TagPersister`. Argument: `releaseNotesAsMessage` |
 | `VersionControl\PublishAction`               | Pushes commits and tags. Arguments: `remoteName`, `askConfirmation`, `askRemoteName` |
 | `Changelog\ChangelogPreviewAction`           | Shows the changelog entry of the next release. Argument: `excludeMergeCommits` |
 | `Changelog\UpdateAction`                     | Writes the new version and the commit list into a changelog. Arguments: `file`, `dumpCommits`, `excludeMergeCommits` |

@@ -65,9 +65,9 @@ final class Git implements VersionControl
         return $this->executeGitCommand(['tag']);
     }
 
-    public function createTag(string $name): void
+    public function createTag(string $name, ?string $message = null): void
     {
-        $this->executeGitCommand(['tag', ...($this->signTag ? ['-s'] : []), $name, '-m', $name]);
+        $this->executeGitCommand(['tag', $this->signTag ? '-s' : '-a', '--cleanup=whitespace', $name, '-m', $message ?? $name]);
     }
 
     public function publishTag(string $tagName, ?string $remote = null): void

@@ -15,6 +15,7 @@ use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Exception\RelazyException;
+use Nucleos\Relazy\Version\ReleaseNotes;
 
 final class TagPersister implements Persister
 {
@@ -24,11 +25,18 @@ final class TagPersister implements Persister
 
     private readonly bool $versionedBranch;
 
-    public function __construct(?string $tagPattern = null, ?string $tagPrefix = null, bool $versionedBranch = true)
-    {
-        $this->tagPrefix       = $tagPrefix ?? '';
-        $this->versionRegex    = $tagPattern;
-        $this->versionedBranch = $versionedBranch;
+    private readonly bool $releaseNotesAsMessage;
+
+    public function __construct(
+        ?string $tagPattern = null,
+        ?string $tagPrefix = null,
+        bool $versionedBranch = true,
+        bool $releaseNotesAsMessage = false,
+    ) {
+        $this->tagPrefix             = $tagPrefix ?? '';
+        $this->versionRegex          = $tagPattern;
+        $this->versionedBranch       = $versionedBranch;
+        $this->releaseNotesAsMessage = $releaseNotesAsMessage;
     }
 
     public function getCurrentVersion(Context $context): string
@@ -63,7 +71,10 @@ final class TagPersister implements Persister
     {
         $tagName = $this->getTagFromVersion($versionNumber, $context);
 
-        $context->getVersionControl()->createTag($tagName);
+        $context->getVersionControl()->createTag(
+            $tagName,
+            $this->releaseNotesAsMessage ? ReleaseNotes::asText($context, $versionNumber) : null
+        );
 
         return $tagName;
     }
