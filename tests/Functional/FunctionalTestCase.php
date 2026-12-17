@@ -17,6 +17,7 @@ use Nucleos\Relazy\Application;
 use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
 use Nucleos\Relazy\Version\Generator\SemanticGenerator;
 use Nucleos\Relazy\Version\Persister\TagPersister;
+use Nucleos\Relazy\VersionControl\Git;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
 
@@ -106,10 +107,12 @@ abstract class FunctionalTestCase extends TestCase
         array $preReleaseActions = [],
         array $postReleaseActions = [],
         array $failureActions = [],
+        ?string $vcs = null,
     ): void {
         $generator ??= self::create(SemanticGenerator::class, label: $label, allowLabel: null !== $label, type: $type);
         $persister ??= self::create(TagPersister::class, tagPrefix: $tagPrefix, versionedBranch: $versionedBranch);
         $formatter ??= self::create(SimpleFormatter::class);
+        $vcs       ??= self::create(Git::class);
 
         $startupActionsList     = self::list($startupActions);
         $preReleaseActionsList  = self::list($preReleaseActions);
@@ -119,7 +122,7 @@ abstract class FunctionalTestCase extends TestCase
         $config = <<<PHP
             <?php
 
-            return (new \\Nucleos\\Relazy\\Config\\RelazyConfig(new \\Nucleos\\Relazy\\VersionControl\\Git()))
+            return (new \\Nucleos\\Relazy\\Config\\RelazyConfig({$vcs}))
                 ->versionGenerator({$generator})
                 ->versionPersister({$persister})
                 ->formatter({$formatter})

@@ -14,6 +14,7 @@ namespace Nucleos\Relazy;
 use Nucleos\Relazy\Command\ChangesCommand;
 use Nucleos\Relazy\Command\CurrentCommand;
 use Nucleos\Relazy\Command\InitCommand;
+use Nucleos\Relazy\Command\NextCommand;
 use Nucleos\Relazy\Command\ReleaseCommand;
 use Symfony\Component\Console\Application as BaseApplication;
 
@@ -29,5 +30,6 @@ final class Application extends BaseApplication
         $this->addCommand(new ReleaseCommand());
         $this->addCommand(new CurrentCommand());
         $this->addCommand(new ChangesCommand());
+        $this->addCommand(new NextCommand());
     }
 }

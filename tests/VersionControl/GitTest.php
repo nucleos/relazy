@@ -180,6 +180,29 @@ final class GitTest extends TestCase
     }
 
     #[Test]
+    public function pathsLimitChanges(): void
+    {
+        (new Git())->createTag('1.0.0');
+        mkdir('packages/a', 0o777, true);
+        mkdir('packages/b', 0o777, true);
+        file_put_contents('packages/a/x.txt', "x\n");
+        $this->git('add packages/a/x.txt');
+        $this->git('commit -q -m "fix: a"');
+        file_put_contents('packages/b/y.txt', "y\n");
+        $this->git('add packages/b/y.txt');
+        $this->git('commit -q -m "feat: b"');
+        file_put_contents('packages/a/local.txt', "l\n");
+        file_put_contents('packages/b/local.txt', "l\n");
+
+        $git = new Git(paths: ['packages/a']);
+
+        self::assertCount(1, $git->getAllModificationsSince('1.0.0', false));
+        self::assertSame(['fix: a'], $git->getCommitMessagesSince('1.0.0'));
+        self::assertSame(['packages/a/x.txt' => 'A'], $git->getModifiedFilesSince('1.0.0'));
+        self::assertSame(['?? packages/a/local.txt'], $git->getLocalModifications());
+    }
+
+    #[Test]
     public function noMergeCommitsOption(): void
     {
         $git = new Git();
