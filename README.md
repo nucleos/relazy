@@ -304,6 +304,7 @@ All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits 
 | `Composer\StabilityCheckAction`              | Checks `minimum-stability`. Argument: `stability` (default `stable`)    |
 | `Composer\DependencyStabilityCheckAction`    | Fails on dependencies with unstable versions. Arguments: `allowList`, `ignoreList` |
 | `Composer\UpdateVersionAction`               | Writes the new version into `composer.json`                             |
+| `Composer\BranchAliasUpdateAction`           | After a major or minor release `X.Y.0`, sets the existing `extra.branch-alias` entry of the branch to `X.(Y+1)-dev`, keeping the formatting of `composer.json`. Argument: `branch` (default: current branch) |
 | `Filesystem\FilesUpdateAction`               | Replaces the version in files. Argument: `files` (file => pattern with `%version%`) |
 | `Notification\WebhookNotificationAction`     | Posts `{"text": "..."}` (Slack compatible) to a webhook; use it as post-release and failure action. Arguments: `url`, `message`, `failureMessage` (placeholders `{version}`, `{error}`), `timeout` |
 | `Phar\BuildPackageAction`                    | Builds a Phar. Arguments: `destination`, `packageName`, …               |
