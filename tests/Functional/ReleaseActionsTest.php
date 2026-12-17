@@ -62,6 +62,21 @@ final class ReleaseActionsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function callbackFromConfigRunsWithTitle(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
+        $this->writeConfig($repository, 'patch', preReleaseActions: [
+            'new \Nucleos\Relazy\Action\CallbackAction(static fn (\Nucleos\Relazy\Context $context, \Nucleos\Relazy\Output\Console $console) => $console->writeLine("callback for ".$context->requireNextVersion()), "Build assets")',
+        ]);
+
+        $tester = $this->release();
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertStringContainsString('Build assets', $tester->getDisplay());
+        self::assertStringContainsString('callback for 1.0.1', $tester->getDisplay());
+    }
+
+    #[Test]
     public function commitWithoutModificationIsSkipped(): void
     {
         $repository = $this->createRepository('main', static fn (GitRepository $r) => $r->commit()->tag('1.0.0')->commit());
