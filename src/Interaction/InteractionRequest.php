@@ -194,7 +194,7 @@ final class InteractionRequest
 
     public function getValue(): mixed
     {
-        if (!$this->hasValue() && null === $this->options['default'] && true !== $this->options['optional']) {
+        if ($this->isMissing()) {
             throw new RelazyException(\sprintf('No value [%s] available', $this->name));
         }
 
@@ -204,6 +204,14 @@ final class InteractionRequest
     public function hasValue(): bool
     {
         return $this->hasValue;
+    }
+
+    /**
+     * Whether a value is required but neither given nor available as default.
+     */
+    public function isMissing(): bool
+    {
+        return !$this->hasValue && null === $this->options['default'] && true !== $this->options['optional'];
     }
 
     private function validateChoice(mixed $value): mixed
