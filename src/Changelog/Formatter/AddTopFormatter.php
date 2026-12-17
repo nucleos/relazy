@@ -14,28 +14,7 @@ namespace Nucleos\Relazy\Changelog\Formatter;
 use Nucleos\Relazy\Version\ReleaseType;
 
 /**
- * Adding the version heading at the top of the CHANGELOG file.
- *
- * This is useful when you constantly record relevant changes and want a new
- * heading so that people see in which version that changed.
- *
- * An example file:
- *
- * Changelog
- * =========
- *
- * * **2013-11-01**: A changelog entry for a feature that is in no released
- *   version yet. The version header will be added right before this when
- *   the addTop formatter is used.
- *
- * 1.0.0-RC3
- * ---------
- * * **2013-10-04**: A manual changelog entry
- * * **2013-10-02**: A first entry into the changlog
- *
- * 1.0.0-beta-3
- * ------------
- * * **2013-09-23**: An older changelog entry
+ * Adds the version heading above hand-written entries at the top of the changelog; see "Changelog formatters" in docs/versioning.md.
  */
 final class AddTopFormatter implements Formatter
 {

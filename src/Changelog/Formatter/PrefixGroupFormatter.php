@@ -14,24 +14,7 @@ namespace Nucleos\Relazy\Changelog\Formatter;
 use Nucleos\Relazy\Version\ReleaseType;
 
 /**
- * Format a changelog file in a "keep a changelog" like style. Commits are grouped by their
- * "[Group]" prefix (upper-cased), commits without prefix go to the default group. Example:
- *
- * ## [1.1.0] - 05/03/2023 14:30 optional release comment
- *
- * ### ADDED
- *
- * - [ada96f3] commit msg
- *
- * ### FIXED
- *
- * - [2eb6fae] commit msg
- *
- * ## [1.0.1] - 15/02/2019 09:12
- *
- * ### CHANGED
- *
- * - [ada96f3] commit msg
+ * Groups commits by their "[Prefix]" in a "keep a changelog" like style; see "Changelog formatters" in docs/versioning.md.
  */
 final class PrefixGroupFormatter implements Formatter
 {
