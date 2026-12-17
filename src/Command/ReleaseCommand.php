@@ -98,8 +98,10 @@ final class ReleaseCommand extends BaseCommand
         Context $context,
         RelazyConfig $config
     ): int {
-        if (true !== $this->informationCollector->getValue(self::CONFIRM_FIRST, true)) {
-            $console->writeError('Release aborted: the first release was not confirmed (use --confirm-first)');
+        $abortReason = $this->findAbortReason($input);
+
+        if (null !== $abortReason) {
+            $console->writeError('Release aborted: '.$abortReason);
 
             return Command::FAILURE;
         }
@@ -137,6 +139,24 @@ final class ReleaseCommand extends BaseCommand
         $this->executeActions($console, $config->getPostReleaseActions(), 'Post-Release');
 
         return Command::SUCCESS;
+    }
+
+    private function findAbortReason(InputInterface $input): ?string
+    {
+        $missing = $input->isInteractive() ? [] : $this->informationCollector->getMissingRequiredNames();
+
+        if ([] !== $missing) {
+            return \sprintf(
+                'missing required option(s) in non-interactive mode: %s',
+                implode(', ', array_map(static fn (string $name): string => '--'.$name, $missing))
+            );
+        }
+
+        if (true !== $this->informationCollector->getValue(self::CONFIRM_FIRST, true)) {
+            return 'the first release was not confirmed (use --confirm-first)';
+        }
+
+        return null;
     }
 
     /**

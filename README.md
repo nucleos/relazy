@@ -140,6 +140,9 @@ vendor/bin/relazy release --type=patch --no-interaction
 
 Without `--auto-publish`, `PublishAction` does not publish in non-interactive mode.
 
+In non-interactive mode, questions that are neither answered by an option nor have a default abort the release
+after the startup actions, before the pre-release actions run; the error lists the missing options.
+
 ### `current`
 
 Shows the current version. If the next version can be determined without questions (e.g. `SemanticGenerator`
