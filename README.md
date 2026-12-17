@@ -52,7 +52,14 @@ Make sure the global Composer bin directory is in your `$PATH`. You can print it
 
 ### As a Phar file
 
-Build a Phar with [phar-composer](https://github.com/clue/phar-composer/):
+Every [GitHub release](https://github.com/nucleos/relazy/releases) ships a ready-built `relazy.phar`:
+
+```bash
+curl -L -o relazy.phar https://github.com/nucleos/relazy/releases/latest/download/relazy.phar
+chmod +x relazy.phar
+```
+
+Alternatively, build a Phar with [phar-composer](https://github.com/clue/phar-composer/):
 
 ```bash
 phar-composer build nucleos/relazy
