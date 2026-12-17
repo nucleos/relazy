@@ -152,6 +152,7 @@ with a fixed `type`), it is suggested as well.
 |-------------|--------------------------------------|
 | `--raw`     | Print only the version               |
 | `--vcs-tag` | Also print the associated VCS tag    |
+| `--format`  | `text` (default) or `json`           |
 
 ### `next`
 
@@ -162,6 +163,7 @@ used.
 | Option  | Description                         |
 |---------|-------------------------------------|
 | `--raw` | Print only the next version         |
+| `--format` | `text` (default) or `json`       |
 
 ### `init`
 
@@ -175,6 +177,21 @@ Lists the changes since the last release.
 |---------------------------|---------------------------------------|
 | `--files`                 | List the modified files instead       |
 | `--exclude-merge-commits` | Leave merge commits out of the list   |
+| `--format`                | `text` (default) or `json`            |
+
+### JSON output
+
+With `--format=json`, `current`, `next` and `changes` print one JSON object for scripts and CI. Fields are only added,
+never renamed or removed:
+
+| Command             | Schema                                                                                 |
+|---------------------|----------------------------------------------------------------------------------------|
+| `current`           | `{"version": string\|null, "tag": string\|null, "next": string\|null}`; `null` without a release, `next` only if it can be determined without questions |
+| `next`              | `{"version": string, "changelog": string\|null}`; `changelog` is the entry the release would write, `null` for the first release |
+| `changes`           | `{"since": string\|null, "commits": [{"hash": string, "subject": string}]}`             |
+| `changes --files`   | `{"since": string\|null, "files": [{"path": string, "status": string}]}`; status `A`, `M`, `D`, … |
+
+Without a release, `changes` prints `since: null` with an empty list and exits with code 1, as in text mode.
 
 Configuration
 -------------

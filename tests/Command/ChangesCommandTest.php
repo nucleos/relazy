@@ -16,6 +16,7 @@ use Nucleos\Relazy\Tests\Support\CommandFactory;
 use Nucleos\Relazy\Tests\Support\ProjectFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -98,5 +99,64 @@ final class ChangesCommandTest extends TestCase
         self::assertStringContainsString('Here is the list of files changed since 1.0.0:', $display);
         self::assertStringContainsString("    a.txt\n", $display);
         self::assertStringContainsString("    new.txt\n", $display);
+    }
+
+    #[Test]
+    public function jsonListsCommits(): void
+    {
+        $this->git('tag 1.0.0');
+        $this->commit('first change');
+        $this->commit('second <b>change</b>');
+
+        $tester = new CommandTester(CommandFactory::attach(new ChangesCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--format' => 'json']));
+
+        $data = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+        self::assertSame('1.0.0', $data['since'] ?? null);
+
+        $commits = $data['commits'] ?? null;
+        self::assertIsArray($commits);
+        self::assertSame(['second <b>change</b>', 'first change'], array_column($commits, 'subject'));
+
+        foreach ($commits as $commit) {
+            self::assertIsArray($commit);
+            self::assertSame(['hash', 'subject'], array_keys($commit));
+            self::assertIsString($commit['hash']);
+            self::assertMatchesRegularExpression('/^[0-9a-f]+$/', $commit['hash']);
+        }
+    }
+
+    #[Test]
+    public function jsonListsFiles(): void
+    {
+        $this->git('tag 1.0.0');
+        file_put_contents('a.txt', "changed\n");
+        file_put_contents('new.txt', "new\n");
+        $this->git('add .');
+        $this->git('commit -q -m files');
+
+        $tester = new CommandTester(CommandFactory::attach(new ChangesCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--files' => true, '--format' => 'json']));
+        self::assertSame(
+            ['since' => '1.0.0', 'files' => [['path' => 'a.txt', 'status' => 'M'], ['path' => 'new.txt', 'status' => 'A']]],
+            json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR)
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[TestWith([[], 'commits'])]
+    #[TestWith([['--files' => true], 'files'])]
+    #[Test]
+    public function jsonWithoutTag(array $options, string $key): void
+    {
+        $tester = new CommandTester(CommandFactory::attach(new ChangesCommand()));
+
+        self::assertSame(Command::FAILURE, $tester->execute(['--format' => 'json', ...$options]));
+        self::assertSame(['since' => null, $key => []], json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

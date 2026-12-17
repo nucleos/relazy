@@ -55,6 +55,42 @@ final class CurrentCommandTest extends TestCase
     }
 
     #[Test]
+    public function json(): void
+    {
+        $this->createProject();
+        $this->git('tag v1.2.3');
+        $this->useGenerator("new SemanticGenerator(type: 'minor')");
+        file_put_contents('.relazy.php', str_replace('new TagPersister(versionedBranch: false)', "new TagPersister(tagPrefix: 'v', versionedBranch: false)", (string) file_get_contents('.relazy.php')));
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--format' => 'json']));
+        self::assertSame(['version' => '1.2.3', 'tag' => 'v1.2.3', 'next' => '1.3.0'], json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function jsonWithoutRelease(): void
+    {
+        $this->createProject();
+
+        $tester = new CommandTester(CommandFactory::attach(new CurrentCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--format' => 'json']));
+        self::assertSame(['version' => null, 'tag' => null, 'next' => null], json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function invalidFormat(): void
+    {
+        $this->createProject();
+
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Invalid format "xml", expected one of: text, json');
+
+        (new CommandTester(CommandFactory::attach(new CurrentCommand())))->execute(['--format' => 'xml']);
+    }
+
+    #[Test]
     public function rawVersion(): void
     {
         $this->createProject();

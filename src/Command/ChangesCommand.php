@@ -33,6 +33,7 @@ final class ChangesCommand extends BaseCommand
         $this->setHelp('The <comment>changes</comment> command is used to list the changes since last release.');
         $this->addOption(self::EXCLUDE_MERGE_COMMITS, null, InputOption::VALUE_NONE, 'Exclude merge commits');
         $this->addOption(self::FILES, null, InputOption::VALUE_NONE, 'Display the list of modified files');
+        $this->addFormatOption();
     }
 
     protected function internalExecute(
@@ -41,15 +42,24 @@ final class ChangesCommand extends BaseCommand
         Context $context,
         RelazyConfig $config
     ): int {
+        $json  = $this->isJsonFormat($input);
+        $files = true === $input->getOption(self::FILES);
+
         try {
             $lastVersion = $config->getPersister()->getCurrentVersionTag($context);
         } catch (NoReleaseFoundException) {
-            $console->writeWarning('There is no existing tag');
+            if ($json) {
+                $this->writeJson($console, ['since' => null, $files ? 'files' : 'commits' => []]);
+            } else {
+                $console->writeWarning('There is no existing tag');
+            }
 
             return Command::FAILURE;
         }
 
-        if (true === $input->getOption(self::FILES)) {
+        if ($json) {
+            $this->writeJson($console, ['since' => $lastVersion, ...self::changesAsJson($context, $lastVersion, $files, true === $input->getOption(self::EXCLUDE_MERGE_COMMITS))]);
+        } elseif ($files) {
             $this->printModifiedFiles($console, $context, $lastVersion);
         } else {
             $this->printModifications($console, $context, $lastVersion, true === $input->getOption(self::EXCLUDE_MERGE_COMMITS));
@@ -75,6 +85,26 @@ final class ChangesCommand extends BaseCommand
         $modifications = $context->getVersionControl()->getAllModificationsSince($lastVersion, false, $excludeMerges);
 
         $this->printIndented($console, $modifications);
+    }
+
+    /**
+     * @return array{commits: list<array{hash: string, subject: string}>}|array{files: list<array{path: string, status: string}>}
+     */
+    private static function changesAsJson(Context $context, string $lastVersion, bool $files, bool $excludeMerges): array
+    {
+        $vcs = $context->getVersionControl();
+
+        if ($files) {
+            $modified = $vcs->getModifiedFilesSince($lastVersion);
+
+            return ['files' => array_map(static fn (string $path, string $status): array => ['path' => $path, 'status' => $status], array_map('strval', array_keys($modified)), array_values($modified))];
+        }
+
+        return ['commits' => array_values(array_map(static function (string $line): array {
+            $parts = explode(' ', $line, 2);
+
+            return ['hash' => $parts[0], 'subject' => $parts[1] ?? ''];
+        }, $vcs->getAllModificationsSince($lastVersion, false, $excludeMerges)))];
     }
 
     /**

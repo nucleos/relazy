@@ -101,6 +101,30 @@ final class ChangelogPreviewActionTest extends TestCase
         (new ChangelogPreviewAction())->execute($this->createContext($vcs, $persister, $formatter), $console);
     }
 
+    #[Test]
+    public function entryIsTheTrimmedChangelogText(): void
+    {
+        $vcs = self::createStub(VersionControl::class);
+        $vcs->method('getAllModificationsSince')->willReturn(['abc123 Fix bug']);
+
+        $formatter = self::createStub(Formatter::class);
+        $formatter->method('updateExistingLines')->willReturn(['', '## [Unreleased]', '', '- [abc123] Fix bug', '']);
+
+        $persister = self::createStub(Persister::class);
+        $persister->method('getCurrentVersionTag')->willReturn('v1.0.0');
+
+        self::assertSame("## [Unreleased]\n\n- [abc123] Fix bug", (new ChangelogPreviewAction())->getEntry($this->createContext($vcs, $persister, $formatter)));
+    }
+
+    #[Test]
+    public function entryIsNullWithoutRelease(): void
+    {
+        $persister = self::createStub(Persister::class);
+        $persister->method('getCurrentVersionTag')->willThrowException(new NoReleaseFoundException('none'));
+
+        self::assertNull((new ChangelogPreviewAction())->getEntry($this->createContext(self::createStub(VersionControl::class), $persister, self::createStub(Formatter::class))));
+    }
+
     private function createContext(VersionControl $vcs, Persister $persister, Formatter $formatter): Context
     {
         return new Context(

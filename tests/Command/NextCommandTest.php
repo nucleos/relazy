@@ -75,4 +75,19 @@ final class NextCommandTest extends TestCase
         self::assertSame(['1.0.0'], array_values(array_filter(explode("\n", $this->git('tag')), static fn (string $tag): bool => '' !== $tag)));
         self::assertSame('', $this->git('status --short'));
     }
+
+    #[Test]
+    public function json(): void
+    {
+        $tester = new CommandTester(CommandFactory::attach(new NextCommand()));
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--type' => 'minor', '--format' => 'json']));
+
+        $data = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+        self::assertSame(['version', 'changelog'], array_keys($data));
+        self::assertSame('1.1.0', $data['version']);
+        self::assertIsString($data['changelog']);
+        self::assertMatchesRegularExpression('/1\.1\.0.*\n[0-9a-f]+ Fix bug$/', $data['changelog']);
+    }
 }

@@ -34,6 +34,7 @@ final class CurrentCommand extends BaseCommand
         $this->setHelp('The <comment>current</comment> task can be used to display information on the current release');
         $this->addOption(self::RAW, null, InputOption::VALUE_NONE, 'display only the version name');
         $this->addOption(self::VCS_TAG, null, InputOption::VALUE_NONE, 'display the associated vcs-tag');
+        $this->addFormatOption();
     }
 
     protected function internalExecute(
@@ -42,10 +43,26 @@ final class CurrentCommand extends BaseCommand
         Context $context,
         RelazyConfig $config
     ): int {
+        $json = $this->isJsonFormat($input);
+
         try {
             $version = $config->getPersister()->getCurrentVersion($context);
         } catch (NoReleaseFoundException) {
-            $console->writeLine('There is no existing tag');
+            if ($json) {
+                $this->writeJson($console, ['version' => null, 'tag' => null, 'next' => null]);
+            } else {
+                $console->writeLine('There is no existing tag');
+            }
+
+            return Command::SUCCESS;
+        }
+
+        if ($json) {
+            $this->writeJson($console, [
+                'version' => $version,
+                'tag'     => $config->getPersister()->getCurrentVersionTag($context),
+                'next'    => $this->suggestNextVersion($context, $config),
+            ]);
 
             return Command::SUCCESS;
         }

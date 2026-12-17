@@ -21,7 +21,9 @@ use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Output\Console;
 use Nucleos\Relazy\Output\OutputConsole;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
@@ -31,6 +33,10 @@ use Throwable;
 abstract class BaseCommand extends Command
 {
     private const CONFIG_FILE = '.relazy.php';
+
+    private const FORMAT = 'format';
+
+    private const FORMATS = ['text', 'json'];
 
     protected readonly InteractionCollector $informationCollector;
 
@@ -90,6 +96,30 @@ abstract class BaseCommand extends Command
         }
 
         return $currentVersion;
+    }
+
+    final protected function addFormatOption(): void
+    {
+        $this->addOption(self::FORMAT, null, InputOption::VALUE_REQUIRED, 'Output format: text or json', 'text');
+    }
+
+    final protected function isJsonFormat(InputInterface $input): bool
+    {
+        $format = $input->getOption(self::FORMAT);
+
+        if (!\in_array($format, self::FORMATS, true)) {
+            throw new RelazyException(\sprintf('Invalid format "%s", expected one of: %s', \is_string($format) ? $format : '', implode(', ', self::FORMATS)));
+        }
+
+        return 'json' === $format;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    final protected function writeJson(Console $console, array $data): void
+    {
+        $console->writeLine(OutputFormatter::escape(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)));
     }
 
     final protected function bindInteractionRequests(object $object): void
