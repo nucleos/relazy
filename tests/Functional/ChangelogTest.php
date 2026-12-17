@@ -149,6 +149,30 @@ final class ChangelogTest extends FunctionalTestCase
         self::assertSame(['CHANGES.txt'], $repository->filesOf());
     }
 
+    #[Test]
+    public function changelogLinksReferencesAndComparesTags(): void
+    {
+        $repository = $this->createRepository('main', static fn (GitRepository $r) => $r
+            ->commit('Old')->tag('v1.0.0')->commit('[Fixed] Repair the thing (#12)'));
+        $this->writeConfig(
+            $repository,
+            'minor',
+            tagPrefix: 'v',
+            formatter: self::create(PrefixGroupFormatter::class),
+            preReleaseActions: $this->changelogActions(),
+        );
+        $config = $repository->path.'/.relazy.php';
+        file_put_contents($config, preg_replace('/\n;\s*$/', "\n    ->changelogLinks('https://github.com/acme/project')\n;\n", (string) file_get_contents($config)));
+
+        $tester = $this->release();
+
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+
+        $changelog = $this->read($repository, 'CHANGELOG');
+        self::assertStringContainsString('Repair the thing ([#12](https://github.com/acme/project/issues/12))', $changelog);
+        self::assertStringContainsString("\nFull changelog: https://github.com/acme/project/compare/v1.0.0...v1.1.0\n", $changelog);
+    }
+
     #[DataProvider('provideChangelogFormattersCases')]
     #[Test]
     public function changelogFormatters(string $formatter, string $expected, bool $needsType): void

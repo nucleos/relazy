@@ -28,11 +28,7 @@ final class ReleaseNotes
      */
     public static function create(Context $context, string $version, bool $excludeMergeCommits = true): array
     {
-        $modifications = $context->getVersionControl()->getAllModificationsSince(
-            $context->versionPersister->getCurrentVersionTag($context),
-            false,
-            $excludeMergeCommits
-        );
+        $modifications = self::commits($context, $version, $excludeMergeCommits);
 
         $comment = $context->getInformationCollection()->getValue(self::COMMENT, null);
 
@@ -43,6 +39,33 @@ final class ReleaseNotes
             \is_string($comment) ? $comment : null,
             $modifications
         );
+    }
+
+    /**
+     * The commits since the current release; with repository links, references are linked and a compare URL to the
+     * tag of the given version is added.
+     *
+     * @return array<array-key, string>
+     *
+     * @throws NoReleaseFoundException
+     */
+    public static function commits(Context $context, ?string $version, bool $excludeMergeCommits = true): array
+    {
+        $currentTag = $context->versionPersister->getCurrentVersionTag($context);
+        $commits    = $context->getVersionControl()->getAllModificationsSince($currentTag, false, $excludeMergeCommits);
+        $links      = $context->repositoryLinks;
+
+        if (null === $links) {
+            return $commits;
+        }
+
+        $commits = array_map($links->linkReferences(...), $commits);
+
+        if (null !== $version) {
+            $commits[] = 'Full changelog: '.$links->compareUrl($currentTag, $context->versionPersister->getTagFromVersion($version, $context));
+        }
+
+        return $commits;
     }
 
     /**

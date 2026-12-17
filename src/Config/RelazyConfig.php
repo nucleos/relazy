@@ -14,6 +14,7 @@ namespace Nucleos\Relazy\Config;
 use Nucleos\Relazy\Action\Action;
 use Nucleos\Relazy\Action\VersionControl\TagAction;
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
+use Nucleos\Relazy\Changelog\RepositoryLinks;
 use Nucleos\Relazy\Exception\ConfigException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Version\Generator\Generator;
@@ -51,6 +52,12 @@ class RelazyConfig
      * @var Action[]
      */
     private array $failureActions = [];
+
+    private bool $changelogLinks = false;
+
+    private ?RepositoryLinks $repositoryLinks = null;
+
+    private ?bool $gitlab = null;
 
     public function __construct(?VersionControl $vcs = null)
     {
@@ -121,6 +128,34 @@ class RelazyConfig
         $this->formatter = $formatter;
 
         return $this;
+    }
+
+    /**
+     * Links issue and pull request references in the changelog and adds a compare URL. Without a URL it is derived
+     * from the git remote.
+     */
+    public function changelogLinks(?string $repositoryUrl = null, ?bool $gitlab = null): self
+    {
+        $this->changelogLinks  = true;
+        $this->repositoryLinks = null === $repositoryUrl ? null : new RepositoryLinks($repositoryUrl, $gitlab);
+        $this->gitlab          = $gitlab;
+
+        return $this;
+    }
+
+    public function getChangelogLinks(): ?RepositoryLinks
+    {
+        if (!$this->changelogLinks) {
+            return null;
+        }
+
+        if (null !== $this->repositoryLinks) {
+            return $this->repositoryLinks;
+        }
+
+        $remoteUrl = $this->vcs->getRemoteUrl() ?? throw new ConfigException('Changelog links need a repository URL: no git remote found, pass the URL to changelogLinks()');
+
+        return $this->repositoryLinks = RepositoryLinks::fromRemoteUrl($remoteUrl, $this->gitlab);
     }
 
     public function getVersionControl(): VersionControl

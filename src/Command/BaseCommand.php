@@ -123,7 +123,8 @@ abstract class BaseCommand extends Command
             $config->getPersister(),
             $config->getFormatter(),
             $generator->getInitialVersion(),
-            $generator->getValidationRegex()
+            $generator->getValidationRegex(),
+            repositoryLinks: $config->getChangelogLinks(),
         );
 
         return $context->withCurrentVersion($this->getCurrentVersion($context));

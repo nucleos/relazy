@@ -12,6 +12,8 @@ declare(strict_types=1);
 namespace Nucleos\Relazy\Tests\Version;
 
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
+use Nucleos\Relazy\Changelog\RepositoryLinks;
+use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Interaction\InteractionCollector;
 use Nucleos\Relazy\Interaction\InteractionRequest;
@@ -23,6 +25,7 @@ use Nucleos\Relazy\Version\ReleaseType;
 use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ReleaseNotes::class)]
@@ -57,6 +60,50 @@ final class ReleaseNotesTest extends TestCase
     }
 
     #[Test]
+    public function commitsWithoutLinksAreUnchanged(): void
+    {
+        $vcs = self::createStub(VersionControl::class);
+        $vcs->method('getAllModificationsSince')->willReturn(['abc123 Fix bug (#12)']);
+
+        self::assertSame(['abc123 Fix bug (#12)'], ReleaseNotes::commits(ContextFactory::create($vcs, persister: $this->persister()), '1.1.0'));
+    }
+
+    #[Test]
+    public function commitsAreLinkedWithCompareUrl(): void
+    {
+        $vcs = self::createStub(VersionControl::class);
+        $vcs->method('getAllModificationsSince')->willReturn(['abc123 Fix bug (#12)', 'def456 Docs']);
+
+        $persister = $this->persister();
+        $persister->method('getTagFromVersion')->willReturn('v1.1.0');
+
+        $formatter = $this->createMock(Formatter::class);
+        $formatter->expects(self::once())
+            ->method('updateExistingLines')
+            ->with([], '1.1.0', ReleaseType::MINOR, null, [
+                'abc123 Fix bug ([#12](https://github.com/acme/project/issues/12))',
+                'def456 Docs',
+                'Full changelog: https://github.com/acme/project/compare/v1.0.0...v1.1.0',
+            ])
+            ->willReturn([])
+        ;
+
+        ReleaseNotes::create($this->linkedContext($vcs, $persister, $formatter), '1.1.0');
+    }
+
+    #[Test]
+    public function commitsWithoutVersionHaveNoCompareUrl(): void
+    {
+        $vcs = self::createStub(VersionControl::class);
+        $vcs->method('getAllModificationsSince')->willReturn(['abc123 Fix #1']);
+
+        self::assertSame(
+            ['abc123 Fix [#1](https://github.com/acme/project/issues/1)'],
+            ReleaseNotes::commits($this->linkedContext($vcs, $this->persister(), self::createStub(Formatter::class)), null)
+        );
+    }
+
+    #[Test]
     public function asTextJoinsLines(): void
     {
         $formatter = self::createStub(Formatter::class);
@@ -76,6 +123,20 @@ final class ReleaseNotesTest extends TestCase
         self::assertNull(ReleaseNotes::asText(ContextFactory::create(persister: $persister), '1.0.0'));
     }
 
+    private function linkedContext(VersionControl $vcs, Persister $persister, Formatter $formatter): Context
+    {
+        return ContextFactory::create(
+            $vcs,
+            persister: $persister,
+            currentVersion: '1.0.0',
+            formatter: $formatter,
+            repositoryLinks: new RepositoryLinks('https://github.com/acme/project'),
+        );
+    }
+
+    /**
+     * @return Persister&Stub
+     */
     private function persister(): Persister
     {
         $persister = self::createStub(Persister::class);

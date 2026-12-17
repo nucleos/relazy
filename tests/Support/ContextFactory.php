@@ -13,6 +13,7 @@ namespace Nucleos\Relazy\Tests\Support;
 
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
 use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
+use Nucleos\Relazy\Changelog\RepositoryLinks;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Interaction\InteractionCollector;
 use Nucleos\Relazy\Version\Generator\Generator;
@@ -34,6 +35,7 @@ final class ContextFactory
         ?Formatter $formatter = null,
         ?string $initialVersion = null,
         ?string $versionRegexPattern = null,
+        ?RepositoryLinks $repositoryLinks = null,
     ): Context {
         return new Context(
             $collector ?? new InteractionCollector(),
@@ -45,6 +47,7 @@ final class ContextFactory
             $initialVersion,
             $versionRegexPattern,
             $currentVersion,
+            $repositoryLinks,
         );
     }
 }

@@ -75,6 +75,24 @@ final class PrefixGroupFormatterTest extends TestCase
         self::assertNotContains('### DOC', $lines);
     }
 
+    #[Test]
+    public function otherLinesFollowTheGroups(): void
+    {
+        $lines = (new PrefixGroupFormatter())->updateExistingLines([], '1.1.0', null, null, [
+            'abc1234 [Fixed] fix [#12](https://github.com/acme/project/issues/12)',
+            'Full changelog: https://github.com/acme/project/compare/1.0.0...1.1.0',
+        ]);
+
+        self::assertSame([
+            '### FIXED',
+            '',
+            '- [abc1234] fix [#12](https://github.com/acme/project/issues/12)',
+            '',
+            'Full changelog: https://github.com/acme/project/compare/1.0.0...1.1.0',
+            '',
+        ], \array_slice($lines, 2));
+    }
+
     #[TestWith(['abc1234'])]
     #[TestWith(['ABC1234'])]
     #[TestWith(['aBc1234'])]

@@ -303,6 +303,20 @@ final class GitTest extends TestCase
     }
 
     #[Test]
+    public function remoteUrl(): void
+    {
+        $git = new Git();
+
+        self::assertNull($git->getRemoteUrl());
+
+        $this->git('remote add origin git@github.com:acme/project.git');
+        $this->git('remote add upstream https://git.example.com/upstream/project.git');
+
+        self::assertSame('git@github.com:acme/project.git', $git->getRemoteUrl());
+        self::assertSame('https://git.example.com/upstream/project.git', $git->getRemoteUrl('upstream'));
+    }
+
+    #[Test]
     public function signedTagUsesSignFlag(): void
     {
         $this->expectException(RelazyException::class);

@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Nucleos\Relazy;
 
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
+use Nucleos\Relazy\Changelog\RepositoryLinks;
 use Nucleos\Relazy\Exception\CommandOrderException;
 use Nucleos\Relazy\Interaction\InteractionCollection;
 use Nucleos\Relazy\Version\Generator\Generator;
@@ -44,7 +45,8 @@ final class Context
         public readonly Formatter $formatter,
         private readonly ?string $initialVersion = null,
         private readonly ?string $versionRegexPattern = null,
-        private ?string $currentVersion = null
+        private ?string $currentVersion = null,
+        public readonly ?RepositoryLinks $repositoryLinks = null,
     ) {}
 
     public function withCurrentVersion(?string $currentVersion): self
