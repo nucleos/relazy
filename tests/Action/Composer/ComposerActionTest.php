@@ -14,12 +14,14 @@ namespace Nucleos\Relazy\Tests\Action\Composer;
 use JsonException;
 use Nucleos\Relazy\Action\Composer\AbstractAction;
 use Nucleos\Relazy\Action\Composer\AbstractComposerCommandAction;
+use Nucleos\Relazy\Action\Composer\AuditAction;
 use Nucleos\Relazy\Action\Composer\DependencyStabilityCheckAction;
 use Nucleos\Relazy\Action\Composer\OutdatedAction;
 use Nucleos\Relazy\Action\Composer\StabilityCheckAction;
 use Nucleos\Relazy\Action\Composer\UpdateVersionAction;
 use Nucleos\Relazy\Action\Composer\ValidateAction;
 use Nucleos\Relazy\Exception\CommandException;
+use Nucleos\Relazy\Exception\ConfigException;
 use Nucleos\Relazy\Tests\Support\ContextFactory;
 use Nucleos\Relazy\Tests\Support\TempDirectory;
 use Nucleos\Relazy\Tests\Support\TestConsole;
@@ -31,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AbstractAction::class)]
 #[CoversClass(AbstractComposerCommandAction::class)]
+#[CoversClass(AuditAction::class)]
 #[CoversClass(DependencyStabilityCheckAction::class)]
 #[CoversClass(OutdatedAction::class)]
 #[CoversClass(StabilityCheckAction::class)]
@@ -60,6 +63,37 @@ final class ComposerActionTest extends TestCase
 
             self::assertStringContainsString($expected, $console->fetch());
         }
+    }
+
+    #[TestWith([false, null, 'echo audit'])]
+    #[TestWith([true, null, 'echo audit --no-dev'])]
+    #[TestWith([false, 'high', 'echo audit --ignore-severity=low --ignore-severity=medium'])]
+    #[TestWith([true, 'critical', 'echo audit --ignore-severity=low --ignore-severity=medium --ignore-severity=high --no-dev'])]
+    #[Test]
+    public function auditRunsComposerAudit(bool $noDev, ?string $minimumSeverity, string $expected): void
+    {
+        $console = new TestConsole();
+        (new AuditAction('echo', $noDev, $minimumSeverity))->execute(ContextFactory::create(), $console->console);
+
+        self::assertStringContainsString($expected."\n", $console->fetch());
+    }
+
+    #[Test]
+    public function auditFailsOnAdvisories(): void
+    {
+        $this->expectException(CommandException::class);
+        $this->expectExceptionMessage('composer audit failed');
+
+        (new AuditAction('false'))->execute(ContextFactory::create(), (new TestConsole())->console);
+    }
+
+    #[Test]
+    public function auditRejectsUnknownSeverity(): void
+    {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessage('Invalid minimum severity "severe", expected one of: low, medium, high, critical');
+
+        new AuditAction(minimumSeverity: 'severe');
     }
 
     #[Test]
