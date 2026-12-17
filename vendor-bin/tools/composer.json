@@ -23,6 +23,9 @@
             "phpstan/extension-installer": true,
             "infection/extension-installer": true
         },
-        "bin-dir": "../../vendor/bin"
+        "bin-dir": "../../vendor/bin",
+        "platform": {
+            "php": "8.5.0"
+        }
     }
 }
