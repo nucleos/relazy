@@ -28,7 +28,10 @@ interface VersionControl
      */
     public function getTags(): array;
 
-    public function createTag(string $name): void;
+    /**
+     * Creates an annotated tag; the message defaults to the tag name.
+     */
+    public function createTag(string $name, ?string $message = null): void;
 
     public function publishTag(string $tagName, ?string $remote = null): void;
 
@@ -66,4 +69,10 @@ interface VersionControl
     public function saveWorkingCopy(string $commitMsg, array $files): void;
 
     public function publishChanges(?string $remote = null): void;
+
+    /**
+     * Fetches the remote and counts the commits the current branch is missing from its remote counterpart
+     * (the configured upstream when no remote is given).
+     */
+    public function getCommitsBehindRemote(?string $remote = null): int;
 }

@@ -17,6 +17,7 @@ use Nucleos\Relazy\Tests\Support\CommandFactory;
 use Nucleos\Relazy\Tests\Support\ProjectFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -241,6 +242,58 @@ PHP);
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--note' => 'hello'], ['interactive' => false]), $tester->getDisplay());
         self::assertStringContainsString('note: hello', $tester->getDisplay());
+    }
+
+    /**
+     * @param array<string, string> $options
+     */
+    #[TestWith([[], Command::FAILURE])]
+    #[TestWith([['--ticket' => 'REL-1'], Command::SUCCESS])]
+    #[Test]
+    public function nonInteractiveReleaseRequiresMissingOptions(array $options, int $expectedStatus): void
+    {
+        $this->createProjectConfig(<<<'PHP'
+use Nucleos\Relazy\Action\BaseAction;
+use Nucleos\Relazy\Changelog\Formatter\SimpleFormatter;
+use Nucleos\Relazy\Config\RelazyConfig;
+use Nucleos\Relazy\Context;
+use Nucleos\Relazy\Interaction\InteractionRequest;
+use Nucleos\Relazy\Interaction\InteractionRequestAware;
+use Nucleos\Relazy\Interaction\InteractionType;
+use Nucleos\Relazy\Output\Console;
+use Nucleos\Relazy\Version\Generator\SemanticGenerator;
+use Nucleos\Relazy\Version\Persister\TagPersister;
+use Nucleos\Relazy\VersionControl\Git;
+
+return (new RelazyConfig(new Git()))
+    ->versionGenerator(new SemanticGenerator(type: 'patch'))
+    ->versionPersister(new TagPersister(versionedBranch: false))
+    ->formatter(new SimpleFormatter())
+    ->preReleaseActions([new class extends BaseAction implements InteractionRequestAware {
+        public function execute(Context $context, Console $console): void
+        {
+            $console->writeLine('ticket '.$context->getInformationCollection()->getValue('ticket'));
+        }
+
+        public function getInteractionRequest(): array
+        {
+            return [new InteractionRequest('ticket', InteractionType::TEXT, ['description' => 'Ticket'])];
+        }
+    }])
+;
+PHP);
+        $this->git('tag 1.0.0');
+
+        $tester = new CommandTester(CommandFactory::attach(new ReleaseCommand()));
+
+        self::assertSame($expectedStatus, $tester->execute($options, ['interactive' => false]), $tester->getDisplay());
+
+        if (Command::FAILURE === $expectedStatus) {
+            self::assertStringContainsString('missing required option(s) in non-interactive mode: --ticket', $tester->getDisplay());
+            self::assertNotContains('1.0.1', explode("\n", $this->git('tag')));
+        } else {
+            self::assertStringContainsString('ticket REL-1', $tester->getDisplay());
+        }
     }
 
     private function createProjectConfig(string $body): void

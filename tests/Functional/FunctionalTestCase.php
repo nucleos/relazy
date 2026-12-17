@@ -92,6 +92,7 @@ abstract class FunctionalTestCase extends TestCase
      * @param string[] $startupActions
      * @param string[] $preReleaseActions
      * @param string[] $postReleaseActions
+     * @param string[] $failureActions
      */
     final protected function writeConfig(
         GitRepository $repository,
@@ -105,6 +106,7 @@ abstract class FunctionalTestCase extends TestCase
         array $startupActions = [],
         array $preReleaseActions = [],
         array $postReleaseActions = [],
+        array $failureActions = [],
         ?string $vcs = null,
     ): void {
         $generator ??= self::create(SemanticGenerator::class, label: $label, allowLabel: null !== $label, type: $type);
@@ -115,6 +117,7 @@ abstract class FunctionalTestCase extends TestCase
         $startupActionsList     = self::list($startupActions);
         $preReleaseActionsList  = self::list($preReleaseActions);
         $postReleaseActionsList = self::list($postReleaseActions);
+        $failureActionsList     = self::list($failureActions);
 
         $config = <<<PHP
             <?php
@@ -126,6 +129,7 @@ abstract class FunctionalTestCase extends TestCase
                 ->startupActions({$startupActionsList})
                 ->preReleaseActions({$preReleaseActionsList})
                 ->postReleaseActions({$postReleaseActionsList})
+                ->failureActions({$failureActionsList})
             ;
             PHP;
 
