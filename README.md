@@ -301,6 +301,7 @@ All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits 
 | `Changelog\UpdateAction`                     | Writes the new version and the commit list into a changelog. Arguments: `file`, `dumpCommits`, `excludeMergeCommits` |
 | `Composer\ValidateAction`                    | Runs `composer validate`. Argument: `composer` (binary)                 |
 | `Composer\OutdatedAction`                    | Runs `composer outdated`. Argument: `composer` (binary)                 |
+| `Composer\AuditAction`                       | Runs `composer audit` and fails on security advisories. Arguments: `composer` (binary), `noDev`, `minimumSeverity` (`low`, `medium`, `high`, `critical`) |
 | `Composer\StabilityCheckAction`              | Checks `minimum-stability`. Argument: `stability` (default `stable`)    |
 | `Composer\DependencyStabilityCheckAction`    | Fails on dependencies with unstable versions. Arguments: `allowList`, `ignoreList` |
 | `Composer\UpdateVersionAction`               | Writes the new version into `composer.json`                             |
@@ -370,6 +371,7 @@ return (new RelazyConfig(new Git()))
     ->startupActions([
         new CheckWorkingCopyAction(),
         new ValidateAction(),
+        new AuditAction(minimumSeverity: 'high'),
         new StabilityCheckAction(),
         new DependencyStabilityCheckAction(allowList: [
             ['symfony/console'],
@@ -381,6 +383,9 @@ return (new RelazyConfig(new Git()))
 
 Each `allowList` entry is `package` or `[package]` to allow it in all sections, or `package => section` or
 `[package, section]` to allow it only in `require` or `require-dev`.
+
+To accept a known advisory, list its ID in `config.audit.ignore` of `composer.json`; `AuditAction` uses Composer's own
+configuration.
 
 ### Signed release with tests, changelog, version files and push
 
