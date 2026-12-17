@@ -283,6 +283,7 @@ All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits 
 | `VersionControl\CommitAction`                | Commits the files changed by relazy. Arguments: `commitMessage` (supports `%version%`), `filter` (additional files) |
 | `VersionControl\TagAction`                   | Creates a tag for the new version; not allowed together with `TagPersister`. Argument: `releaseNotesAsMessage` |
 | `VersionControl\PublishAction`               | Pushes commits and tags. Arguments: `remoteName`, `askConfirmation`, `askRemoteName` |
+| `CallbackAction`                             | Runs a closure `fn (Context $context, Console $console)` from the configuration. Arguments: `callback`, `title` |
 | `Changelog\ChangelogPreviewAction`           | Shows the changelog entry of the next release. Argument: `excludeMergeCommits` |
 | `Changelog\UpdateAction`                     | Writes the new version and the commit list into a changelog. Arguments: `file`, `dumpCommits`, `excludeMergeCommits` |
 | `Composer\ValidateAction`                    | Runs `composer validate`. Argument: `composer` (binary)                 |
@@ -307,6 +308,17 @@ instance to the configuration:
 * `Nucleos\Relazy\Changelog\Formatter\Formatter`
 
 To ask the user for input, additionally implement `Nucleos\Relazy\Interaction\InteractionRequestAware`.
+
+For a small step, a `CallbackAction` saves the class. The closure decides itself what to skip with `--dry-run`
+(`$context->isDryRun()`), and an exception aborts the release:
+
+```php
+->preReleaseActions([
+    new CallbackAction(static function (Context $context, Console $console): void {
+        $console->writeLine('Building assets for '.$context->requireNextVersion());
+    }, title: 'Build assets'),
+])
+```
 
 ```php
 return (new RelazyConfig(new Git()))
