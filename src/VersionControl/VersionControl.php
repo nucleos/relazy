@@ -62,4 +62,10 @@ interface VersionControl
     public function saveWorkingCopy(string $commitMsg, array $files): void;
 
     public function publishChanges(?string $remote = null): void;
+
+    /**
+     * Fetches the remote and counts the commits the current branch is missing from its remote counterpart
+     * (the configured upstream when no remote is given).
+     */
+    public function getCommitsBehindRemote(?string $remote = null): int;
 }

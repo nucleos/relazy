@@ -11,11 +11,13 @@ declare(strict_types=1);
 
 namespace Nucleos\Relazy\Tests\Action\VersionControl;
 
+use Nucleos\Relazy\Action\VersionControl\BranchGuardAction;
 use Nucleos\Relazy\Action\VersionControl\CheckWorkingCopyAction;
 use Nucleos\Relazy\Action\VersionControl\CommitAction;
 use Nucleos\Relazy\Action\VersionControl\CurrentVersionAction;
 use Nucleos\Relazy\Action\VersionControl\LastChangesAction;
 use Nucleos\Relazy\Action\VersionControl\PublishAction;
+use Nucleos\Relazy\Action\VersionControl\RemoteSyncCheckAction;
 use Nucleos\Relazy\Action\VersionControl\TagAction;
 use Nucleos\Relazy\Changelog\Formatter\Formatter;
 use Nucleos\Relazy\Context;
@@ -31,6 +33,7 @@ use Nucleos\Relazy\Version\Persister\Persister;
 use Nucleos\Relazy\VersionControl\VersionControl;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(CheckWorkingCopyAction::class)]
@@ -168,6 +171,49 @@ final class VersionControlActionTest extends TestCase
         (new LastChangesAction())->execute($context, $console->console);
 
         self::assertSame("No modification found: nothing\n", $console->fetch());
+    }
+
+    /**
+     * @param string[] $patterns
+     */
+    #[TestWith(['main', ['main'], true])]
+    #[TestWith(['1.4.x', ['main', '*.x'], true])]
+    #[TestWith(['feature/foo', ['main', '*.x'], false])]
+    #[TestWith(['', ['main'], false])]
+    #[Test]
+    public function branchGuard(string $branch, array $patterns, bool $allowed): void
+    {
+        $vcs = self::createStub(VersionControl::class);
+        $vcs->method('getCurrentBranch')->willReturn($branch);
+
+        if (!$allowed) {
+            $this->expectException(CommandException::class);
+            $this->expectExceptionMessage(\sprintf('Releases are not allowed from branch "%s"', $branch));
+        }
+
+        $console = new TestConsole();
+        (new BranchGuardAction($patterns))->execute(ContextFactory::create($vcs), $console->console);
+
+        self::assertStringContainsString('is allowed for releases', $console->fetch());
+    }
+
+    #[TestWith([0, false])]
+    #[TestWith([2, true])]
+    #[Test]
+    public function remoteSyncCheck(int $behind, bool $fails): void
+    {
+        $vcs = $this->createMock(VersionControl::class);
+        $vcs->expects(self::once())->method('getCommitsBehindRemote')->with('upstream')->willReturn($behind);
+
+        if ($fails) {
+            $this->expectException(CommandException::class);
+            $this->expectExceptionMessage('Your branch is 2 commit(s) behind the remote');
+        }
+
+        $console = new TestConsole();
+        (new RemoteSyncCheckAction('upstream'))->execute(ContextFactory::create($vcs), $console->console);
+
+        self::assertStringContainsString('up to date', $console->fetch());
     }
 
     #[Test]

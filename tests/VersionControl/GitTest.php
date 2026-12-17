@@ -223,6 +223,41 @@ final class GitTest extends TestCase
         self::assertStringContainsString('main', $refs);
     }
 
+    #[TestWith([null])]
+    #[TestWith(['origin'])]
+    #[Test]
+    public function commitsBehindRemote(?string $remote): void
+    {
+        $remotePath = $this->dir.'-remote';
+        (new Process(['git', 'init', '-q', '--bare', $remotePath]))->mustRun();
+        $this->git('remote add origin '.escapeshellarg($remotePath));
+        $this->git('push -q -u origin main');
+
+        $git = new Git();
+        self::assertSame(0, $git->getCommitsBehindRemote($remote));
+
+        file_put_contents('b.txt', "b\n");
+        $git->saveWorkingCopy('second', ['b.txt']);
+        $this->git('push -q origin main');
+        $this->git('reset -q --hard HEAD~1');
+
+        $behind = $git->getCommitsBehindRemote($remote);
+        (new Process(['rm', '-rf', $remotePath]))->run();
+
+        self::assertSame(1, $behind);
+    }
+
+    #[Test]
+    public function commitsBehindRemoteOnDetachedHead(): void
+    {
+        $this->git('checkout -q --detach');
+
+        $this->expectException(RelazyException::class);
+        $this->expectExceptionMessage('Not currently on any branch');
+
+        (new Git())->getCommitsBehindRemote('origin');
+    }
+
     #[Test]
     public function failingCommand(): void
     {
