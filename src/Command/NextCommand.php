@@ -32,6 +32,7 @@ final class NextCommand extends BaseCommand
         $this->setDescription('Display the next version and its changelog entry without releasing');
         $this->setHelp('The <comment>next</comment> command shows what <comment>release</comment> would create. It never asks questions: pass answers as options.');
         $this->addOption(self::RAW, null, InputOption::VALUE_NONE, 'display only the next version');
+        $this->addFormatOption();
 
         try {
             $this->bindInteractionRequests($this->getConfig()->getGenerator());
@@ -57,7 +58,15 @@ final class NextCommand extends BaseCommand
         Context $context,
         RelazyConfig $config
     ): int {
+        $json        = $this->isJsonFormat($input);
         $nextVersion = $config->getGenerator()->generateNextVersion($context);
+
+        if ($json) {
+            $context->setNextVersion($nextVersion);
+            $this->writeJson($console, ['version' => $nextVersion, 'changelog' => (new ChangelogPreviewAction())->getEntry($context)]);
+
+            return Command::SUCCESS;
+        }
 
         if (true === $input->getOption(self::RAW)) {
             $console->writeLine($nextVersion);

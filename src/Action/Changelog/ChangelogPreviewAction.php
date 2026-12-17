@@ -32,7 +32,7 @@ final class ChangelogPreviewAction extends BaseAction
     public function execute(Context $context, Console $console): void
     {
         try {
-            $lines = ReleaseNotes::create($context, $context->getNextVersion() ?? 'Unreleased', $this->excludeMergeCommits);
+            $lines = $this->createLines($context);
         } catch (Exception $e) {
             $console->writeWarning('No changelog preview available: '.$e->getMessage());
 
@@ -42,5 +42,25 @@ final class ChangelogPreviewAction extends BaseAction
         foreach ($lines as $line) {
             $console->writeLine($line);
         }
+    }
+
+    /**
+     * The changelog entry as text, or null if none is available (e.g. for the first release).
+     */
+    public function getEntry(Context $context): ?string
+    {
+        try {
+            return trim(implode("\n", $this->createLines($context)), "\n");
+        } catch (Exception) {
+            return null;
+        }
+    }
+
+    /**
+     * @return string[]
+     */
+    private function createLines(Context $context): array
+    {
+        return ReleaseNotes::create($context, $context->getNextVersion() ?? 'Unreleased', $this->excludeMergeCommits);
     }
 }
