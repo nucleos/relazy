@@ -65,9 +65,9 @@ final class Git implements VersionControl
         return $this->executeGitCommand(['tag']);
     }
 
-    public function createTag(string $name): void
+    public function createTag(string $name, ?string $message = null): void
     {
-        $this->executeGitCommand(['tag', ...($this->signTag ? ['-s'] : []), $name, '-m', $name]);
+        $this->executeGitCommand(['tag', $this->signTag ? '-s' : '-a', '--cleanup=whitespace', $name, '-m', $message ?? $name]);
     }
 
     public function publishTag(string $tagName, ?string $remote = null): void
@@ -84,6 +84,25 @@ final class Git implements VersionControl
         }
 
         $this->executeGitCommand(['push', $remote ?? self::DEFAULT_REMOTE, $branch]);
+    }
+
+    public function getCommitsBehindRemote(?string $remote = null): int
+    {
+        if (null === $remote) {
+            $this->executeGitCommand(['fetch', '--quiet']);
+
+            return (int) ($this->executeGitCommand(['rev-list', '--count', 'HEAD..@{upstream}'])[0] ?? 0);
+        }
+
+        $branch = $this->getCurrentBranch();
+
+        if ('' === $branch) {
+            throw new RelazyException('Not currently on any branch');
+        }
+
+        $this->executeGitCommand(['fetch', '--quiet', $remote]);
+
+        return (int) ($this->executeGitCommand(['rev-list', '--count', 'HEAD..'.$remote.'/'.$branch])[0] ?? 0);
     }
 
     public function saveWorkingCopy(string $commitMsg, array $files): void

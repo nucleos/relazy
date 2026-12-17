@@ -28,7 +28,7 @@ class Noop implements VersionControl
         return [];
     }
 
-    public function createTag(string $name): void {}
+    public function createTag(string $name, ?string $message = null): void {}
 
     public function publishTag(string $tagName, ?string $remote = null): void {}
 
@@ -50,4 +50,9 @@ class Noop implements VersionControl
     public function saveWorkingCopy(string $commitMsg = '', array $filter = []): void {}
 
     public function publishChanges(?string $remote = null): void {}
+
+    public function getCommitsBehindRemote(?string $remote = null): int
+    {
+        return 0;
+    }
 }

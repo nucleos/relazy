@@ -140,6 +140,9 @@ vendor/bin/relazy release --type=patch --no-interaction
 
 Without `--auto-publish`, `PublishAction` does not publish in non-interactive mode.
 
+In non-interactive mode, questions that are neither answered by an option nor have a default abort the release
+after the startup actions, before the pre-release actions run; the error lists the missing options.
+
 ### `current`
 
 Shows the current version. If the next version can be determined without questions (e.g. `SemanticGenerator`
@@ -149,6 +152,16 @@ with a fixed `type`), it is suggested as well.
 |-------------|--------------------------------------|
 | `--raw`     | Print only the version               |
 | `--vcs-tag` | Also print the associated VCS tag    |
+
+### `next`
+
+Shows the version and the changelog entry the next release would create, without changing anything. It never asks
+questions: answers of the version generator are passed as options (e.g. `--type=minor`), otherwise their defaults are
+used.
+
+| Option  | Description                         |
+|---------|-------------------------------------|
+| `--raw` | Print only the next version         |
 
 ### `init`
 
@@ -198,14 +211,27 @@ A failing failure action is reported and does not hide the original error, which
 
 If `type` or `label` are set in the configuration, relazy does not ask for them.
 
+With `allowLabel: true`, `SemanticGenerator` creates pre-releases. Releasing the same label again increments its
+number, a higher label starts a new series and `none` turns the pre-release into the final version:
+
+```bash
+vendor/bin/relazy release --type=minor --label=rc   # 1.0.0     -> 1.1.0-rc
+vendor/bin/relazy release --label=rc                # 1.1.0-rc  -> 1.1.0-rc2
+vendor/bin/relazy release --label=none              # 1.1.0-rc2 -> 1.1.0
+```
+
+The release type is only used to start a pre-release series; for an existing pre-release the label decides.
+
 ### Version persisters
 
 | Class                                   | Description                                                                         |
 |-----------------------------------------|-------------------------------------------------------------------------------------|
-| `Version\Persister\TagPersister`        | Stores the version as a VCS tag. Arguments: `tagPrefix`, `tagPattern`, `versionedBranch` |
+| `Version\Persister\TagPersister`        | Stores the version as an annotated VCS tag. Arguments: `tagPrefix`, `tagPattern`, `versionedBranch`, `releaseNotesAsMessage` |
 | `Version\Persister\ChangelogPersister`  | Stores the version in a changelog file. Argument: `location` (default `CHANGELOG`)  |
 
-`tagPrefix` may contain `{branch-name}` (current branch) and `{date}` (`Y-m-d`).
+`tagPrefix` may contain `{branch-name}` (current branch) and `{date}` (`Y-m-d`). With `releaseNotesAsMessage: true` the
+tag message is the changelog entry of the release (commits since the last release and the release comment) instead of
+the version.
 
 ### Changelog formatters
 
@@ -224,10 +250,12 @@ All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits 
 | Action                                       | Description                                                             |
 |----------------------------------------------|-------------------------------------------------------------------------|
 | `VersionControl\CheckWorkingCopyAction`      | Fails if the working copy has uncommitted changes                       |
+| `VersionControl\BranchGuardAction`           | Fails unless the current branch matches one of the glob patterns. Argument: `branches` (e.g. `['main', '*.x']`) |
+| `VersionControl\RemoteSyncCheckAction`       | Fetches and fails if the current branch is behind its upstream (or `<remote>/<branch>`). Argument: `remote` |
 | `VersionControl\LastChangesAction`           | Shows the changes since the last release                                |
 | `VersionControl\CurrentVersionAction`        | Shows the current version                                               |
 | `VersionControl\CommitAction`                | Commits the files changed by relazy. Arguments: `commitMessage` (supports `%version%`), `filter` (additional files) |
-| `VersionControl\TagAction`                   | Creates a tag for the new version; not allowed together with `TagPersister` |
+| `VersionControl\TagAction`                   | Creates a tag for the new version; not allowed together with `TagPersister`. Argument: `releaseNotesAsMessage` |
 | `VersionControl\PublishAction`               | Pushes commits and tags. Arguments: `remoteName`, `askConfirmation`, `askRemoteName` |
 | `Changelog\ChangelogPreviewAction`           | Shows the changelog entry of the next release. Argument: `excludeMergeCommits` |
 | `Changelog\UpdateAction`                     | Writes the new version and the commit list into a changelog. Arguments: `file`, `dumpCommits`, `excludeMergeCommits` |

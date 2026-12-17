@@ -14,9 +14,14 @@ namespace Nucleos\Relazy\Action\VersionControl;
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Output\Console;
+use Nucleos\Relazy\Version\ReleaseNotes;
 
 final class TagAction extends BaseAction
 {
+    public function __construct(
+        private readonly bool $releaseNotesAsMessage = false,
+    ) {}
+
     public function execute(Context $context, Console $console): void
     {
         $nextVersion = $context->requireNextVersion();
@@ -28,7 +33,8 @@ final class TagAction extends BaseAction
         }
 
         $context->getVersionControl()->createTag(
-            $context->versionPersister->getTagFromVersion($nextVersion, $context)
+            $context->versionPersister->getTagFromVersion($nextVersion, $context),
+            $this->releaseNotesAsMessage ? ReleaseNotes::asText($context, $nextVersion) : null
         );
     }
 }

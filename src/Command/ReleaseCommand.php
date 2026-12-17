@@ -17,7 +17,6 @@ use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Exception\NoReleaseFoundException;
 use Nucleos\Relazy\Exception\RelazyException;
 use Nucleos\Relazy\Interaction\InteractionRequest;
-use Nucleos\Relazy\Interaction\InteractionRequestAware;
 use Nucleos\Relazy\Interaction\InteractionType;
 use Nucleos\Relazy\Output\Console;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -99,8 +98,10 @@ final class ReleaseCommand extends BaseCommand
         Context $context,
         RelazyConfig $config
     ): int {
-        if (true !== $this->informationCollector->getValue(self::CONFIRM_FIRST, true)) {
-            $console->writeError('Release aborted: the first release was not confirmed (use --confirm-first)');
+        $abortReason = $this->findAbortReason($input);
+
+        if (null !== $abortReason) {
+            $console->writeError('Release aborted: '.$abortReason);
 
             return Command::FAILURE;
         }
@@ -177,6 +178,24 @@ final class ReleaseCommand extends BaseCommand
         $console->unindent();
     }
 
+    private function findAbortReason(InputInterface $input): ?string
+    {
+        $missing = $input->isInteractive() ? [] : $this->informationCollector->getMissingRequiredNames();
+
+        if ([] !== $missing) {
+            return \sprintf(
+                'missing required option(s) in non-interactive mode: %s',
+                implode(', ', array_map(static fn (string $name): string => '--'.$name, $missing))
+            );
+        }
+
+        if (true !== $this->informationCollector->getValue(self::CONFIRM_FIRST, true)) {
+            return 'the first release was not confirmed (use --confirm-first)';
+        }
+
+        return null;
+    }
+
     /**
      * @param Action[] $actions
      */
@@ -225,13 +244,6 @@ final class ReleaseCommand extends BaseCommand
 
         foreach ([...$config->getStartupActions(), ...$config->getPreReleaseActions(), ...$config->getPostReleaseActions(), ...$config->getFailureActions()] as $action) {
             $this->bindInteractionRequests($action);
-        }
-    }
-
-    private function bindInteractionRequests(object $object): void
-    {
-        if ($object instanceof InteractionRequestAware) {
-            $this->informationCollector->registerRequests($object->getInteractionRequest());
         }
     }
 }

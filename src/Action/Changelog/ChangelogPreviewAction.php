@@ -15,6 +15,7 @@ use Exception;
 use Nucleos\Relazy\Action\BaseAction;
 use Nucleos\Relazy\Context;
 use Nucleos\Relazy\Output\Console;
+use Nucleos\Relazy\Version\ReleaseNotes;
 
 /**
  * Shows the changelog entry that {@see UpdateAction} would write for the next release.
@@ -31,18 +32,12 @@ final class ChangelogPreviewAction extends BaseAction
     public function execute(Context $context, Console $console): void
     {
         try {
-            $modifications = $context->getVersionControl()->getAllModificationsSince(
-                $context->versionPersister->getCurrentVersionTag($context),
-                false,
-                $this->excludeMergeCommits
-            );
+            $lines = ReleaseNotes::create($context, $context->getNextVersion() ?? 'Unreleased', $this->excludeMergeCommits);
         } catch (Exception $e) {
             $console->writeWarning('No changelog preview available: '.$e->getMessage());
 
             return;
         }
-
-        $lines = $context->formatter->updateExistingLines([], 'Unreleased', null, null, $modifications);
 
         foreach ($lines as $line) {
             $console->writeLine($line);
