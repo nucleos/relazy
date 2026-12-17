@@ -291,6 +291,7 @@ All classes live in `Nucleos\Relazy\Action`. Actions that change files, commits 
 | `VersionControl\CheckWorkingCopyAction`      | Fails if the working copy has uncommitted changes                       |
 | `VersionControl\BranchGuardAction`           | Fails unless the current branch matches one of the glob patterns. Argument: `branches` (e.g. `['main', '*.x']`) |
 | `VersionControl\RemoteSyncCheckAction`       | Fetches and fails if the current branch is behind its upstream (or `<remote>/<branch>`). Argument: `remote` |
+| `VersionControl\VersionBranchCheckAction`    | Pre-release check: on a `1.4.x` branch only `1.4.*` versions, on a `1.x` branch only `1.*` versions, major releases only on the main branches. Argument: `mainBranches` (glob patterns, default `['main', 'master']`) |
 | `VersionControl\LastChangesAction`           | Shows the changes since the last release                                |
 | `VersionControl\CurrentVersionAction`        | Shows the current version                                               |
 | `VersionControl\CommitAction`                | Commits the files changed by relazy. Arguments: `commitMessage` (supports `%version%`), `filter` (additional files) |
