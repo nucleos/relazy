@@ -34,7 +34,15 @@ final class BranchAliasUpdateAction extends AbstractAction
             return;
         }
 
-        $key   = 'dev-'.($this->branch ?? $context->getVersionControl()->getCurrentBranch());
+        $branch = $this->branch ?? $context->getVersionControl()->getCurrentBranch();
+
+        if (1 === preg_match('/^\d+\.\d+\.x$/', $branch)) {
+            $console->writeLine(\sprintf('%s is a minor version branch, branch alias unchanged', $branch));
+
+            return;
+        }
+
+        $key   = 'dev-'.$branch;
         $alias = \sprintf('%d.%d-dev', $match[1], (int) $match[2] + 1);
 
         $content = $this->updateContent($key, $alias);

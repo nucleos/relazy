@@ -72,7 +72,7 @@ interface VersionControl
 
     /**
      * Fetches the remote and counts the commits the current branch is missing from its remote counterpart
-     * (the configured upstream when no remote is given).
+     * (the configured upstream when no remote is given); 0 when the branch has no remote counterpart yet.
      */
     public function getCommitsBehindRemote(?string $remote = null): int;
 

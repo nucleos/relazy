@@ -116,7 +116,9 @@ use Nucleos\Relazy\Action\VersionControl\CurrentVersionAction;
 
 ### `VersionControl\CommitAction`
 
-Commits the files changed by relazy (e.g. by `Changelog\UpdateAction` or `Filesystem\FilesUpdateAction`).
+Commits the files changed by relazy (e.g. by `Changelog\UpdateAction` or `Filesystem\FilesUpdateAction`). Other local
+changes stay uncommitted: list files changed by `Shell\CommandAction` in `filter`, a `CallbackAction` can register them
+with `$context->addModifiedFile()`.
 
 | Argument        | Default                       | Description                          |
 |-----------------|-------------------------------|--------------------------------------|
@@ -177,7 +179,8 @@ Custom steps
 
 Runs a closure `fn (Context $context, Console $console)` from the configuration. Arguments: `callback` (required),
 `title` (shown in the output, default `Callback`). The closure decides itself what to skip with `--dry-run`
-(`$context->isDryRun()`), and an exception aborts the release.
+(`$context->isDryRun()`), and an exception aborts the release. Files it changes are only committed by
+`VersionControl\CommitAction` if it registers them with `$context->addModifiedFile()`.
 
 ```php
 use Nucleos\Relazy\Action\CallbackAction;
@@ -193,7 +196,8 @@ use Nucleos\Relazy\Output\Console;
 
 ### `Shell\CommandAction`
 
-Runs a shell command.
+Runs a shell command. Files it changes are not committed by `VersionControl\CommitAction` unless they are listed in
+its `filter`.
 
 | Argument         | Default    | Description                                  |
 |------------------|------------|----------------------------------------------|
@@ -347,7 +351,8 @@ use Nucleos\Relazy\Action\Composer\UpdateVersionAction;
 ### `Composer\BranchAliasUpdateAction`
 
 After a major or minor release `X.Y.0`, sets the existing `extra.branch-alias` entry of the branch to `X.(Y+1)-dev`,
-keeping the formatting of `composer.json`. Argument: `branch` (default: the current branch).
+keeping the formatting of `composer.json`. Minor version branches like `1.4.x` keep their alias. Argument: `branch`
+(default: the current branch).
 
 ```php
 use Nucleos\Relazy\Action\Composer\BranchAliasUpdateAction;

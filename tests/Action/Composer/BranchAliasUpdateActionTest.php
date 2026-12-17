@@ -94,6 +94,17 @@ final class BranchAliasUpdateActionTest extends TestCase
     }
 
     #[Test]
+    public function minorVersionBranchKeepsAlias(): void
+    {
+        $console = new TestConsole();
+
+        (new BranchAliasUpdateAction('0.4.x'))->execute($this->createContext('0.4.0'), $console->console);
+
+        self::assertSame(self::COMPOSER_JSON, file_get_contents('composer.json'));
+        self::assertStringContainsString('0.4.x is a minor version branch, branch alias unchanged', $console->fetch());
+    }
+
+    #[Test]
     public function missingAliasIsReported(): void
     {
         $context = $this->createContext('1.5.0');

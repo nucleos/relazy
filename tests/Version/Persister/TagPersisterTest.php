@@ -131,6 +131,8 @@ final class TagPersisterTest extends TestCase
         yield 'no branch'                         => [['1.0.0', '2.0.0'], '', '2.0.0'];
 
         yield 'major only branch'                 => [['1.0.0', '2.0.0', '2.5.0'], '2.x', '2.5.0'];
+
+        yield 'issue number branch'               => [['1.0.0', '3.0.0', '3.1.0'], '2-hotfix', '3.1.0'];
     }
 
     #[Test]

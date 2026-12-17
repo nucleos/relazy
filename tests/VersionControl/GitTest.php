@@ -282,6 +282,21 @@ final class GitTest extends TestCase
         self::assertSame(1, $behind);
     }
 
+    #[TestWith([null])]
+    #[TestWith(['origin'])]
+    #[Test]
+    public function commitsBehindRemoteWithoutRemoteBranch(?string $remote): void
+    {
+        $remotePath = $this->dir.'-remote';
+        (new Process(['git', 'init', '-q', '--bare', $remotePath]))->mustRun();
+        $this->git('remote add origin '.escapeshellarg($remotePath));
+
+        $behind = (new Git())->getCommitsBehindRemote($remote);
+        (new Process(['rm', '-rf', $remotePath]))->run();
+
+        self::assertSame(0, $behind);
+    }
+
     #[Test]
     public function commitsBehindRemoteOnDetachedHead(): void
     {
