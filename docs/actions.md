@@ -388,7 +388,7 @@ Builds `<destination>/<packageName>-<version>.phar` from the project directory.
 |------------------|----------|-------------------------------------------------------|
 | `destination`    | required | Output directory                                      |
 | `packageName`    | required | File name prefix                                      |
-| `excludedPaths`  | none     | Regex passed to `Phar::buildFromDirectory()`: only matching paths are added |
+| `excludedPaths`  | none     | Regex of paths to leave out, matched against the path relative to the project root |
 | `metadata`       | `[]`     | Additional Phar metadata; `version` is always set     |
 | `defaultStubCli` | none     | CLI entry point of the default stub                   |
 | `defaultStubWeb` | none     | Web entry point of the default stub                   |
@@ -400,7 +400,7 @@ use Nucleos\Relazy\Action\Phar\BuildPackageAction;
     new BuildPackageAction(
         destination: 'build',
         packageName: 'my-tool',
-        excludedPaths: '/^(?!.*(?:tests|build)).*$/',
+        excludedPaths: '#^(tests|build)/#',
         defaultStubCli: 'bin/my-tool',
     ),
 ])
